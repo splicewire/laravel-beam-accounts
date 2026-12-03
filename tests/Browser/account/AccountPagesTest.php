@@ -36,6 +36,7 @@ it('renders the profile page for each demo subject', function (string $role) {
         ->navigate('/settings/profile')
         ->assertNoConsoleLogs()
         ->assertPathIs('/settings/profile')
+        ->assertVisible('[data-test="update-profile-button"]')
         ->screenshot(filename: $flow->name());
 })->with(AccountFlows::flow('account.profile')->roles)->group('browser');
 
@@ -52,6 +53,7 @@ it('renders the security page for each demo subject', function (string $role) {
         ->fill('input[name="password"]', $password)
         ->click('[data-test="confirm-password-button"]')
         ->assertPathIs('/settings/security')
+        ->assertVisible('[data-test="update-password-button"]')
         ->assertNoConsoleLogs()
         ->screenshot(filename: $flow->name());
 })->with(AccountFlows::flow('account.security')->roles)->group('browser');

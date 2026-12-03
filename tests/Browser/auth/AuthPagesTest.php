@@ -16,6 +16,10 @@ use function Splicewire\Beam\Testing\flow;
  * browser-journeys 10: each test names its flow through `flow()` (skip on a covering Deviation with its
  * reason, record a FlowResultData row, name the screenshot). These are guest flows (no role). 10 adds
  * `auth.login` to AccountFlows so login names a flow too (the gap 08's deviation-focused logic left).
+ *
+ * browser-journeys 33: each case asserts its own path and one hook only its page ships (the shared
+ * @splicewire/beam-inertia auth pages), before the screenshot. A host that redirects the path, or answers
+ * it with a shell or an error page that logs nothing to the console, now fails instead of passing.
  */
 
 // These guest pages seed nothing, but flow() requires the host test case to carry one of Laravel's
@@ -26,6 +30,8 @@ it('renders the login page', function () {
     $flow = flow('auth.login');
 
     visit('/login')
+        ->assertPathIs('/login')
+        ->assertVisible('[data-test="login-button"]')
         ->assertNoConsoleLogs()
         ->screenshot(filename: $flow->name());
 })->group('browser');
@@ -34,6 +40,8 @@ it('renders the registration page', function () {
     $flow = flow('auth.register');
 
     visit('/register')
+        ->assertPathIs('/register')
+        ->assertVisible('[data-test="register-user-button"]')
         ->assertNoConsoleLogs()
         ->screenshot(filename: $flow->name());
 })->group('browser');
@@ -42,6 +50,8 @@ it('renders the forgot-password page', function () {
     $flow = flow('auth.forgot-password');
 
     visit('/forgot-password')
+        ->assertPathIs('/forgot-password')
+        ->assertVisible('[data-test="email-password-reset-link-button"]')
         ->assertNoConsoleLogs()
         ->screenshot(filename: $flow->name());
 })->group('browser');
