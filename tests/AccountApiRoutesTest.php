@@ -432,11 +432,11 @@ it('lets an owner change a member\'s role and refuses a member doing the same', 
     $member = apiSeat($team, 'member@example.test', Role::Member);
 
     $this->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'admin'])->assertOk();
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Admin);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('admin');
 
     Auth::login($member->fresh());
     $this->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'owner'])->assertForbidden();
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Admin);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('admin');
 });
 
 it('refuses a non-owner\'s role change before it validates the body', function () {
@@ -455,7 +455,7 @@ it('refuses a non-owner\'s role change before it validates the body', function (
     // The owner still gets the validation answer, and nothing moved.
     Auth::login($owner);
     $this->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'not-a-role'])->assertStatus(422);
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Member);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('member');
 });
 
 it('refuses to demote or remove the last owner', function () {

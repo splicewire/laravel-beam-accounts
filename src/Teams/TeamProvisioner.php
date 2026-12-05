@@ -10,6 +10,8 @@ use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Models\Membership;
 use Splicewire\Beam\Accounts\Models\Team;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * Turns a freshly-registered user into a team-of-one: a personal team, an owner
@@ -42,7 +44,7 @@ class TeamProvisioner
             ['name' => $name ?? $this->personalTeamName($user)],
         );
 
-        $this->addMember($user, $team, Role::Owner);
+        $this->addMember($user, $team, app(RoleDefinitionRegistry::class)->require('owner'));
         $user->forceFill(['current_team_id' => $team->getKey()])->save();
 
         return $team;
@@ -65,7 +67,7 @@ class TeamProvisioner
             ['name' => $name ?? $this->personalTeamName($user)],
         );
 
-        $this->addMember($user, $team, Role::Owner);
+        $this->addMember($user, $team, app(RoleDefinitionRegistry::class)->require('owner'));
         $user->forceFill(['current_team_id' => $user->getAttribute('current_team_id') ?? $team->getKey()])->save();
         $this->reach->toTeam($team);
 
@@ -98,7 +100,7 @@ class TeamProvisioner
             'personal_team' => false,
         ]);
 
-        $this->addMember($user, $team, Role::Owner);
+        $this->addMember($user, $team, app(RoleDefinitionRegistry::class)->require('owner'));
         $user->forceFill(['current_team_id' => $team->getKey()])->save();
 
         return $team;
@@ -108,13 +110,12 @@ class TeamProvisioner
      * Attach a user to a team with a role, mirroring the assignment into spatie's
      * team-scoped role so the permission cascade resolves against it.
      */
-    public function addMember(Authenticatable $user, Team $team, Role|string $role): Membership
+    public function addMember(Authenticatable $user, Team $team, RoleDefinition|Role|string $role): Membership
     {
-        $role = $role instanceof Role ? $role : Role::from($role);
-
+        $role = $this->roleDefinition($role);
         $membership = Membership::updateOrCreate(
             ['team_id' => $team->getKey(), 'user_id' => $user->getKey()],
-            ['role' => $role->value],
+            ['role' => $role->key],
         );
 
         $this->syncSpatieRole($user, $team, $role);
@@ -122,16 +123,15 @@ class TeamProvisioner
         return $membership;
     }
 
-    public function syncSpatieRole(Authenticatable $user, Team $team, Role|string $role): void
+    public function syncSpatieRole(Authenticatable $user, Team $team, RoleDefinition|Role|string $role): void
     {
-        $role = $role instanceof Role ? $role : Role::from($role);
-
+        $role = $this->roleDefinition($role);
         $registrar = app(PermissionRegistrar::class);
         $previous = $registrar->getPermissionsTeamId();
 
         $registrar->setPermissionsTeamId($team->getKey());
 
-        $roleModel = app(config('permission.models.role'))::findOrCreate($role->value, BeamAccounts::guard());
+        $roleModel = app(config('permission.models.role'))::findOrCreate($role->key, BeamAccounts::guard());
         $user->syncRoles([$roleModel]);
 
         // The role row exists but holds no permissions until something writes them, and until
@@ -150,5 +150,14 @@ class TeamProvisioner
         $template = config('beam.accounts.personal_team_name', "{name}'s Team");
 
         return str_replace('{name}', (string) ($user->name ?? 'Personal'), $template);
+    }
+
+    private function roleDefinition(RoleDefinition|Role|string $role): RoleDefinition
+    {
+        if ($role instanceof RoleDefinition) {
+            return $role;
+        }
+
+        return app(RoleDefinitionRegistry::class)->require($role instanceof Role ? $role->value : $role);
     }
 }

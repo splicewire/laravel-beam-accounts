@@ -2,7 +2,6 @@
 
 namespace Splicewire\Beam\Accounts\Notify;
 
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Models\Membership;
 use Splicewire\Beam\Accounts\Models\Team;
@@ -17,7 +16,7 @@ use Splicewire\Beam\Notifications\Contracts\AccountsDirectory;
  *
  * ## Memberships, not spatie roles — and that is a correction, not a preference
  *
- * `to_roles:` names the MEMBERSHIP vocabulary ({@see Role}: `owner`, `admin`, `member`), read off
+ * `to_roles:` names the registered MEMBERSHIP vocabulary (`owner`, `admin`, `member`, plus host roles), read off
  * `beam_memberships.role`, which is the source of truth. It deliberately does NOT query spatie's
  * `roles`, even though a team-scoped spatie role of the identical name exists beside every membership.
  *
@@ -25,9 +24,8 @@ use Splicewire\Beam\Notifications\Contracts\AccountsDirectory;
  * ends in `syncRoles([$roleModel])`, which is REPLACE-ALL. A hand-assigned extra spatie role — the
  * obvious way to spell `to_roles: ['support']` today — is silently wiped by the next membership write
  * in that team: a role change, a re-invite, even an idempotent `addMember`. So resolving against spatie
- * would work, and then quietly stop the first time somebody edited a membership. Host-defined roles
- * arrive properly when the membership role enum becomes a registry (beam-facade 156), and this class
- * needs no change when they do — it already reads whatever `memberships.role` holds.
+ * would work, and then quietly stop the first time somebody edited a membership. Membership role keys
+ * resolve against the same role definition registry that validates and writes membership roles.
  *
  * ## Teams by SLUG
  *

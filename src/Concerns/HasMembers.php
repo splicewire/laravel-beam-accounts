@@ -6,8 +6,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Collection;
 use Splicewire\Beam\Accounts\Contracts\TeamContract;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Models\Team;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * The team side of the account primitive over ANY backing table — not just beam's
@@ -119,7 +120,7 @@ trait HasMembers
      * The role of an active member, or null when there is no active seat or the stored role is unknown.
      * Hosts that soft-mark removal must not expose a removed seat's old role to authorization callers.
      */
-    public function memberRole(Authenticatable $user): ?Role
+    public function memberRole(Authenticatable $user): ?RoleDefinition
     {
         $query = $this->membersQuery()
             ->wherePivot($this->membersQuery()->getRelatedPivotKeyName(), $user->getKey());
@@ -131,38 +132,18 @@ trait HasMembers
         $member = $query->first();
         $value = $member?->getRelationValue('pivot')?->getAttribute($this->memberRoleColumn());
 
-        // `tryFrom`, not `from`, because this reads a value the CALLING author never chose. `Role`
-        // is closed (`owner|admin|member`) while the pivot column is a plain string, so the host's
-        // database can hold a role the enum has never heard of — and does: measured 2026-08-29 at
-        // `~/Herd/splicewire-app`, 17 of 42 `tenant_users` rows carried `service` (all one user;
-        // `system-tenant-seeding` 02 authored them). `from()` threw `ValueError`, so membership
-        // gates answered a real authorization question with HTTP 500 rather than 403. That was
-        // measured over the wire with the gate closed on `DELETE /api/v1/beam/accounts/members/…`
-        // and `POST /api/v1/beam/accounts/invitations`. The four caller-supplied `Role::from()`
-        // sites (`TeamProvisioner:62,76`, `TeamMembers:29,57`) deliberately still throw — that is
-        // grammar their author controls.
-        //
-        // This is CONTAINMENT, NOT RESOLUTION. An active `service` seat still has
-        // `hasMember() === true` and `memberRole() === null`, so those contract methods disagree
-        // for an unrecognized role; `TeamContract:47` documents null as "not a member".
-        // `MembershipPolicy` denies the unknown role through its allow-lists, and
-        // `TeamMemberController:165` likewise gates the member read on a non-null role. The
-        // unsupported-role consequence remains pinned by
-        // `tests/ServiceSeatDeniesRatherThanFatalsTest.php`. Whether `service` belongs in the role
-        // vocabulary or is a machine-identity axis remains a separate question.
-        //
-        // The active-seat filter above independently makes a recognized role on a soft-removed row
-        // return null, matching `hasMember()`. Its pivot role remains stored for the host's audit.
-        return $value !== null ? Role::tryFrom($value) : null;
+        // This is a stored value, so use the tolerant lookup. A role removed from this host's
+        // registry remains persisted but cannot authorize a membership read.
+        return $value !== null ? app(RoleDefinitionRegistry::class)->get((string) $value) : null;
     }
 
     /**
      * Attach or re-attach a member with a role. Idempotent — an existing seat's role is
      * updated (and a soft-removed seat reactivated where the host models removal).
      */
-    public function assignMember(Authenticatable $user, Role $role): void
+    public function assignMember(Authenticatable $user, RoleDefinition $role): void
     {
-        $attributes = [$this->memberRoleColumn() => $role->value];
+        $attributes = [$this->memberRoleColumn() => $role->key];
 
         if (($removed = $this->memberRemovedColumn()) !== null) {
             $attributes[$removed] = null;

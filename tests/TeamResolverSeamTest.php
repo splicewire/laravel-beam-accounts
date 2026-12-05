@@ -164,18 +164,18 @@ it('answers the team contract off the foreign pivot, honouring the removed colum
 
     expect($team->hasMember($member))->toBeFalse();
 
-    $team->assignMember($member, Role::Member);
+    $team->assignMember($member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
 
     expect($team->hasMember($member))->toBeTrue()
-        ->and($team->memberRole($member))->toBe(Role::Member)
+        ->and($team->memberRole($member)?->key)->toBe('member')
         ->and($team->hasMember($outsider))->toBeFalse()
         ->and($team->memberRole($outsider))->toBeNull()
         ->and($team->members()->pluck('id')->all())->toBe([$member->getKey()]);
 
     // Idempotent — a second assign updates the seat rather than adding one.
-    $team->assignMember($member, Role::Admin);
+    $team->assignMember($member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('admin'));
 
-    expect($team->memberRole($member))->toBe(Role::Admin)
+    expect($team->memberRole($member)?->key)->toBe('admin')
         ->and(DB::table('host_team_users')->count())->toBe(1);
 
     // `removeMember()` soft-marks, because the host declares a removal column: the row survives and
@@ -196,8 +196,8 @@ it('streams a foreign-pivot team through MembershipSource', function () {
     $removed = User::create(['name' => 'Gone', 'email' => 'gone@example.test', 'password' => 'x']);
 
     $team = BeamAccounts::currentTeam();
-    $team->assignMember($member, Role::Member);
-    $team->assignMember($removed, Role::Member);
+    $team->assignMember($member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
+    $team->assignMember($removed, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
     $team->removeMember($removed);
 
     $page = app(MembershipSource::class)->records([], null, 20);

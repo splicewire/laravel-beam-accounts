@@ -119,7 +119,7 @@ it('creates a team: the creator is its Owner, it is their current team, and they
 
     expect($team->personal_team)->toBeFalse()
         ->and((string) $team->user_id)->toBe((string) $user->getKey())
-        ->and($team->memberRole($user))->toBe(Role::Owner)
+        ->and($team->memberRole($user)?->key)->toBe('owner')
         ->and((string) $user->current_team_id)->toBe((string) $team->getKey())
         ->and($user->currentTeamOrPersonal()->is($team))->toBeTrue();
 
@@ -171,8 +171,8 @@ it('lets a user who already owns a team start another, and switches them to it',
 
     $second = Team::query()->where('name', 'Second')->sole();
     expect((string) $owner->fresh()->current_team_id)->toBe((string) $second->getKey())
-        ->and($first->memberRole($owner))->toBe(Role::Owner)
-        ->and($second->memberRole($owner))->toBe(Role::Owner);
+        ->and($first->memberRole($owner)?->key)->toBe('owner')
+        ->and($second->memberRole($owner)?->key)->toBe('owner');
 });
 
 // ── Invitations are emailed ────────────────────────────────────────────────────────────────────
@@ -284,7 +284,7 @@ it('registers a new invitee, returns them to the link, and seats them with the i
 
     $invitee = User::query()->where('email', 'invitee@example.test')->sole();
 
-    expect($team->memberRole($invitee))->toBe(Role::Admin)
+    expect($team->memberRole($invitee)?->key)->toBe('admin')
         ->and((string) $invitee->current_team_id)->toBe((string) $team->getKey())
         ->and($invitation->fresh()->accepted_at)->not->toBeNull();
 
@@ -295,7 +295,7 @@ it('registers a new invitee, returns them to the link, and seats them with the i
 it('re-seats a removed invitee with the invitation role rather than a detached old role', function () {
     [$owner, $team] = onboardingOwner();
     $invitee = onboardingUser('returning@example.test');
-    $team->assignMember($invitee, Role::Admin);
+    $team->assignMember($invitee, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('admin'));
     $team->removeMember($invitee); // Beam's own team hard-detaches membership rows.
 
     expect($team->hasMember($invitee))->toBeFalse()
@@ -307,7 +307,22 @@ it('re-seats a removed invitee with the invitation role rather than a detached o
         ->assertJsonPath('data.role', Role::Member->value);
 
     expect($team->fresh()->hasMember($invitee))->toBeTrue()
-        ->and($team->fresh()->memberRole($invitee))->toBe(Role::Member);
+        ->and($team->fresh()->memberRole($invitee)?->key)->toBe('member');
+});
+
+it('refuses an invitation whose role definition has been removed without writing membership or acceptance', function () {
+    [$owner, $team] = onboardingOwner();
+    $invitation = onboardingInvite($team, $owner, 'unknown-role@example.test', 'retired-role');
+    $invitee = onboardingUser('unknown-role@example.test');
+
+    expect(app(InvitationRedemption::class)->verdict($invitation, $invitee))
+        ->toBe(InvitationRedemption::UNKNOWN_ROLE);
+
+    $this->actingAs($invitee)->postJson("/invitations/{$invitation->token}/redeem")
+        ->assertConflict();
+
+    expect($team->fresh()->hasMember($invitee))->toBeFalse()
+        ->and($invitation->fresh()->accepted_at)->toBeNull();
 });
 
 it('answers a JSON redeem with the seat taken', function () {
@@ -399,7 +414,7 @@ it('never demotes an existing member who redeems a lower-role invitation', funct
 
     $this->actingAs($owner)->postJson("/invitations/{$invitation->token}/redeem")->assertOk();
 
-    expect($team->memberRole($owner))->toBe(Role::Owner);
+    expect($team->memberRole($owner)?->key)->toBe('owner');
 });
 
 // ── Permissions after joining ─────────────────────────────────────────────────────────────────

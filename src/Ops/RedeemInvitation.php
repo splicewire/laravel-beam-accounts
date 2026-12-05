@@ -100,7 +100,7 @@ class RedeemInvitation
             return new InvitationAcceptedData(
                 teamId: (string) $team->getKey(),
                 teamName: (string) $team->name,
-                role: (string) ($team->memberRole($actor)?->value ?? $invitation->role),
+                role: (string) ($team->memberRole($actor)?->key ?? $invitation->role),
             );
         }
 
@@ -120,6 +120,7 @@ class RedeemInvitation
             InvitationRedemption::EXPIRED => [410, AccountError::InvitationExpired],
             InvitationRedemption::WRONG_ACCOUNT => [403, AccountError::InvitationWrongAccount],
             InvitationRedemption::GUEST => [401, AccountError::InvitationGuest],
+            InvitationRedemption::UNKNOWN_ROLE => [409, AccountError::InvitationRoleUnknown],
             default => [404, AccountError::InvitationInvalid],
         };
 

@@ -13,6 +13,7 @@ use Splicewire\Beam\Accounts\Actions\AgreementPageProps;
 use Splicewire\Beam\Accounts\Data\Pages\AcceptInvitationPageData;
 use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Ops\RedeemInvitation;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Accounts\Teams\InvitationRedemption;
 use Splicewire\Beam\Localization\BeamSchemaText;
 
@@ -66,15 +67,19 @@ class InvitationAcceptController extends Controller
     }
 
     /**
-     * The role's display label through beam's ladder (`beam-accounts::enums.<Role>.cases.<Case>.label`), the same
-     * text the team page and the invitation mail show. Null for a role string outside {@see Role}: the page then
-     * shows what it showed before this prop existed.
+     * The role's registered label, with the existing localization ladder retained for beam's built-in snapshot.
+     * Null for a role key this host no longer recognizes.
      */
     private static function roleLabel(string $role): ?string
     {
+        $definition = app(RoleDefinitionRegistry::class)->get($role);
+        if ($definition === null) {
+            return null;
+        }
+
         $known = Role::tryFrom($role);
 
-        return $known === null ? null : app(BeamSchemaText::class)->enumCaseLabel($known, $known->label());
+        return $known === null ? $definition->label : app(BeamSchemaText::class)->enumCaseLabel($known, $definition->label);
     }
 
     /** @param  array<string, string>  $query */

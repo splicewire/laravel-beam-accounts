@@ -4,8 +4,8 @@ namespace Splicewire\Beam\Accounts\Contracts;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Models\Team;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
 
 /**
  * The minimal team surface the account runtime understands: an object that has an
@@ -44,14 +44,14 @@ interface TeamContract
     /**
      * The role the given user holds on this team, or null when they are not a member.
      */
-    public function memberRole(Authenticatable $user): ?Role;
+    public function memberRole(Authenticatable $user): ?RoleDefinition;
 
     /**
      * Attach (or re-attach) a user to this team with a role. Idempotent — an existing
      * member's role is updated. The host owns how this lands (pivot upsert, membership
      * row, spatie sync).
      */
-    public function assignMember(Authenticatable $user, Role $role): void;
+    public function assignMember(Authenticatable $user, RoleDefinition $role): void;
 
     /**
      * Remove a user from this team. The host owns the mechanics (a hard delete on beam's

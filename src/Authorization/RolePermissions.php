@@ -8,6 +8,7 @@ use Rushing\PermissionCascade\Facades\PermissionNamer;
 use Rushing\PermissionCascade\Policies\BaseModelPolicy;
 use Spatie\Permission\PermissionRegistrar;
 use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
 
 /**
  * The permission rows a team's spatie roles hold — the half of the authorization model that was
@@ -146,9 +147,9 @@ class RolePermissions
      *
      * @return list<string>
      */
-    public function explicitTokensFor(Role|string $role): array
+    public function explicitTokensFor(Role|RoleDefinition|string $role): array
     {
-        $value = $role instanceof Role ? $role->value : $role;
+        $value = $this->roleKey($role);
 
         $tokens = [];
 
@@ -175,9 +176,9 @@ class RolePermissions
      *
      * @return list<string>
      */
-    public function abilitiesFor(Role|string $role): array
+    public function abilitiesFor(Role|RoleDefinition|string $role): array
     {
-        $value = $role instanceof Role ? $role->value : $role;
+        $value = $this->roleKey($role);
 
         $configured = config('beam.accounts.roles.abilities', self::DEFAULT_ABILITIES);
 
@@ -190,7 +191,7 @@ class RolePermissions
      *
      * @return list<string>
      */
-    public function tokensFor(Role|string $role): array
+    public function tokensFor(Role|RoleDefinition|string $role): array
     {
         $abilities = $this->abilitiesFor($role);
 
@@ -217,7 +218,7 @@ class RolePermissions
      * policy was removed — or an ability a host retiered away — must LOSE its row here rather than
      * accumulate forever. That also makes a re-run converge instead of drifting.
      */
-    public function syncTo(object $roleModel, Role|string $role): void
+    public function syncTo(object $roleModel, Role|RoleDefinition|string $role): void
     {
         $tokens = $this->tokensFor($role);
 
@@ -235,5 +236,14 @@ class RolePermissions
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $roleModel->syncPermissions($permissions);
+    }
+
+    private function roleKey(Role|RoleDefinition|string $role): string
+    {
+        return match (true) {
+            $role instanceof RoleDefinition => $role->key,
+            $role instanceof Role => $role->value,
+            default => $role,
+        };
     }
 }

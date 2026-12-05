@@ -5,7 +5,6 @@ namespace Splicewire\Beam\Accounts\Authorization;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Splicewire\Beam\Accounts\BeamAccountsServiceProvider;
 use Splicewire\Beam\Accounts\Contracts\TeamContract;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Models\Invitation;
 use Splicewire\Beam\Accounts\Teams\TeamMembers;
@@ -33,7 +32,7 @@ class MembershipPolicy
      */
     public function manageMembers(?Authenticatable $user, TeamContract $team): bool
     {
-        return $user !== null && $team->memberRole($user) === Role::Owner;
+        return $user !== null && $team->memberRole($user)?->key === 'owner';
     }
 
     /**
@@ -49,7 +48,7 @@ class MembershipPolicy
     public function manageInvitations(?Authenticatable $user, TeamContract $team): bool
     {
         return $user !== null
-            && in_array($team->memberRole($user), [Role::Owner, Role::Admin], true);
+            && in_array($team->memberRole($user)?->key, ['owner', 'admin'], true);
     }
 
     /**

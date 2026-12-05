@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Schema;
 use LogicException;
 use PHPUnit\Framework\Attributes\Test;
 use Splicewire\Beam\Accounts\Data\InvitationData;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Models\Invitation;
 use Splicewire\Beam\Accounts\Models\Team;
@@ -71,7 +70,7 @@ class HostTeamOnboardingTest extends TestCase
     private function hostOwner(): User
     {
         $owner = User::create(['name' => 'Olive Owner', 'email' => 'owner@example.test', 'password' => 'password-1234']);
-        HostTeam::query()->findOrFail('host-team-1')->assignMember($owner, Role::Owner);
+        HostTeam::query()->findOrFail('host-team-1')->assignMember($owner, app(\Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('owner'));
 
         return $owner;
     }

@@ -71,10 +71,10 @@ it('narrows the roster reads and the owner writes at their HTTP doors with real 
     // owner writes: missing / a member (not the owner) carrying it / carried
     cs07RosterBearer($this, $owner->fresh(), [$view])->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'admin'])
         ->assertForbidden()->assertJsonPath('code', 'credential_scope_name_not_carried');
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Member);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('member');
     cs07RosterBearer($this, $member->fresh(), [$manage])->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'owner'])
         ->assertForbidden()->assertJsonMissing(['code' => 'credential_scope_name_not_carried']);
     cs07RosterBearer($this, $owner->fresh(), [$manage])->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'admin'])
         ->assertOk();
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Admin);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('admin');
 });

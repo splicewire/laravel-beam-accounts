@@ -6,7 +6,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Schema;
 use Spatie\Permission\PermissionRegistrar;
 use Splicewire\Beam\Accounts\Authorization\RolePermissions;
-use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * Backfill: re-sync the permission rows onto every team-scoped spatie role that already exists.
@@ -46,10 +46,9 @@ class RolePermissionsSeeder extends Seeder
         $synced = 0;
 
         foreach ($roleModel::query()->cursor() as $role) {
-            // A role row whose name is outside the Role vocabulary is the host's own (a stale value,
-            // or a role a host defines itself). Leaving it alone is the point: this seeder must not
-            // silently strip a host-authored role's permissions down to an empty derived set.
-            if (Role::tryFrom($role->name) === null) {
+            // A role row outside the registry is a host-owned or stale value. Leave it alone rather
+            // than silently stripping its permissions down to an empty derived set.
+            if (app(RoleDefinitionRegistry::class)->get((string) $role->name) === null) {
                 continue;
             }
 

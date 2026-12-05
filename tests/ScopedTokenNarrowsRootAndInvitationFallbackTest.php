@@ -101,7 +101,7 @@ it('narrows the central Root arms and the self arm of UserPolicy to what the tok
 
 it('narrows the InvitationPolicy team-role fallback to the invitation vocabulary the token carries', function () {
     $owner = User::create(['name' => 'Owner', 'email' => 'cb39-owner@example.test', 'password' => 'password-1234']);
-    $this->team->assignMember($owner, Role::Owner);
+    $this->team->assignMember($owner, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('owner'));
     $invitation = Invitation::create(['team_id' => 'cb39_team', 'email' => 'invitee@example.test', 'role' => 'member', 'token' => 'cb39-tok']);
     test()->actingAs($owner);
 
@@ -126,7 +126,7 @@ it('narrows the InvitationPolicy team-role fallback to the invitation vocabulary
 
 it('still refuses a plain member under any scope, so the scope only subtracts', function () {
     $member = User::create(['name' => 'Mem', 'email' => 'cb39-member@example.test', 'password' => 'password-1234']);
-    $this->team->assignMember($member, Role::Member);
+    $this->team->assignMember($member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
     test()->actingAs($member);
 
     cb39Scope([PermissionNamer::assemble(Invitation::class, 'create')]);

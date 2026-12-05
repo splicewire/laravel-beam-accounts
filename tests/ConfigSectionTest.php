@@ -41,6 +41,20 @@ class ConfigSectionTest extends TestCase
         $this->assertTrue(app(AcceptanceGate::class)->accepts($hostOverride, $schema));
     }
 
+    public function test_role_definitions_are_declared_as_a_map_of_complete_role_entries(): void
+    {
+        $schema = app(ConfigSectionSchema::class)->for(BeamAccountsSection::class);
+
+        $definitions = $schema['$defs']['BeamAccountsRolesConfig']['properties']['definitions'];
+
+        $this->assertSame('object', $definitions['anyOf'][0]['type']);
+        $this->assertSame('#/$defs/BeamAccountsRoleDefinitionConfig', $definitions['anyOf'][0]['additionalProperties']['$ref']);
+        $this->assertSame(
+            ['label', 'invitable', 'assignable', 'grantEligible'],
+            $schema['$defs']['BeamAccountsRoleDefinitionConfig']['required'],
+        );
+    }
+
     public function test_every_key_has_the_expected_tier_control_and_secret_declaration(): void
     {
         $walk = function (string $class, array $path = []) use (&$walk): void {

@@ -6,10 +6,10 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Models\Invitation;
 use Splicewire\Beam\Accounts\Models\Team;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * The one place an invitation link is judged and redeemed — shared by the accept PAGE
@@ -55,6 +55,8 @@ class InvitationRedemption
 
     public const INVALID = 'invalid';
 
+    public const UNKNOWN_ROLE = 'unknown-role';
+
     /** The route the emailed link points at — the page {@see \Splicewire\Beam\Ux\Particle\Backing\DashboardWelcome} asks for by name. */
     public const ACCEPT_ROUTE = 'invitations.accept';
 
@@ -99,6 +101,10 @@ class InvitationRedemption
 
         if ($signatureExpired || $this->expiresAt($invitation)->isPast()) {
             return self::EXPIRED;
+        }
+
+        if (app(RoleDefinitionRegistry::class)->get((string) $invitation->role) === null) {
+            return self::UNKNOWN_ROLE;
         }
 
         if ($viewer === null) {
@@ -167,12 +173,13 @@ class InvitationRedemption
         abort_if($team === null, 404);
 
         $current = $team->memberRole($viewer);
-        $role = $current ?? (Role::tryFrom((string) $invitation->role) ?? Role::Member);
+        $role = $current ?? app(RoleDefinitionRegistry::class)->get((string) $invitation->role);
 
-        // Owner is not invitable (Role::invitable()), so an invitation row carrying it was not written
-        // by any path this package offers; seat it as a member rather than hand out ownership.
-        if ($current === null && $role === Role::Owner) {
-            $role = Role::Member;
+        abort_if($role === null, 409);
+
+        // Legacy owner invitations still degrade to the current member role, never ownership.
+        if ($current === null && $role->key === 'owner') {
+            $role = app(RoleDefinitionRegistry::class)->require('member');
         }
 
         $this->teams->addMember($viewer, $team, $role);

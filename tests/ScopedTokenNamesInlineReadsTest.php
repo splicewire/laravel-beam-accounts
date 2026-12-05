@@ -89,11 +89,11 @@ it('asks a scoped owner token for manageMembers before changing a role or removi
         ->assertJsonPath('code', 'credential_scope_name_not_carried');
     $this->deleteJson("/beam/accounts/members/{$member->id}")->assertForbidden()
         ->assertJsonPath('code', 'credential_scope_name_not_carried');
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Member);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('member');
 
     cs07Scope([PermissionNamer::assemble(Team::class, 'manage-members')]);
     $this->putJson("/beam/accounts/members/{$member->id}/role", ['role' => 'admin'])->assertOk();
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Admin);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('admin');
 
     // the principal half: a member carrying the name is still not the owner
     Auth::login($member->fresh());
@@ -107,11 +107,11 @@ it('asks a scoped token for manageMembers in the TeamMembers lifecycle', functio
 
     cs07Scope(['entity.view']);
     expect(fn () => app(TeamMembers::class)->changeRole($team, $owner, $member, Role::Admin))->toThrow(CredentialScopeRefused::class);
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Member);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('member');
 
     cs07Scope([PermissionNamer::assemble($team, 'manage-members')]);
     app(TeamMembers::class)->changeRole($team, $owner, $member, Role::Admin);
-    expect($team->fresh()->memberRole($member->fresh()))->toBe(Role::Admin);
+    expect($team->fresh()->memberRole($member->fresh())?->key)->toBe('admin');
 });
 
 it('narrows UsersQuery\'s Root arm to user.view under a scope, falling back to the shared-teams scope', function () {

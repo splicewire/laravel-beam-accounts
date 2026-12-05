@@ -13,7 +13,6 @@ use Schemastud\Frame\Attributes\NotInList;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Accounts\Authorization\InvitationReadPolicy;
 use Splicewire\Beam\Accounts\Contracts\TeamContract;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
 use Splicewire\Beam\Accounts\Localization\AccountError;
 use Splicewire\Beam\Accounts\Models\Invitation;
@@ -65,7 +64,7 @@ class InvitationData extends BeamData
         #[Description('Address the invitation was sent to. Unique per team.')]
         public string $email,
         #[Column(label: 'Role', sort: 1)]
-        #[Description('Role the invitee joins as: admin or member. Owner is not invitable.')]
+        #[Description('Registered role key the invitee joins as.')]
         public string $role,
         #[Column(label: 'Status', sort: 2)]
         #[Description('When the invite was accepted, ISO-8601; null while it is still pending.')]
@@ -213,7 +212,7 @@ class InvitationData extends BeamData
     {
         $role = $actor instanceof Authenticatable ? $team->memberRole($actor) : null;
 
-        return in_array($role, [Role::Owner, Role::Admin], true);
+        return in_array($role?->key, ['owner', 'admin'], true);
     }
 
     /**

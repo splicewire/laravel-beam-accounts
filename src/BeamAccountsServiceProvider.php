@@ -10,9 +10,11 @@ use Laravel\Fortify\Fortify;
 use Rushing\PermissionCascade\Contracts\EntitlementResolver;
 use Rushing\Popcorn\Concerns\ChainsTraitMethods;
 use Rushing\Popcorn\Contracts\ChainsTraitMethods as ChainsTraitMethodsContract;
+use Rushing\Popcorn\Registries\Registrars\ConfigRegistrar;
 use Rushing\Popcorn\Registries\ScopesRegistrant;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
+use Splicewire\Beam\Accounts\Config\BeamAccountsSection;
 use Splicewire\Beam\Accounts\Concerns\WiresAnalyticsArea;
 use Splicewire\Beam\Accounts\Concerns\WiresApiGuard;
 use Splicewire\Beam\Accounts\Concerns\WiresAuthorization;
@@ -35,6 +37,7 @@ use Splicewire\Beam\Accounts\Doctor\BeamAccountsRetiredMigrationAudit;
 use Splicewire\Beam\Accounts\Doctor\DemoSeedReachabilityAudit;
 use Splicewire\Beam\Accounts\Doctor\PermissionModelPairingAudit;
 use Splicewire\Beam\Accounts\Doctor\PublishGateCoverageAudit;
+use Splicewire\Beam\Accounts\Doctor\RoleDefinitionCoverageAudit;
 use Splicewire\Beam\Accounts\Doctor\TeamScopeWiringAudit;
 use Splicewire\Beam\Accounts\Entitlements\BundleRegistry;
 use Splicewire\Beam\Accounts\Entitlements\DefaultEntitlementResolver;
@@ -45,10 +48,11 @@ use Splicewire\Beam\Accounts\Flows\AccountFlows;
 use Splicewire\Beam\Accounts\Models\AccessGrant;
 use Splicewire\Beam\Accounts\Oidc\IdentityTokenMinter;
 use Splicewire\Beam\Accounts\Oidc\SigningKey;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Accounts\Support\IdentityAccountShellProvider;
 use Splicewire\Beam\Accounts\Teams\TeamProvisioner;
 use Splicewire\Beam\Config\ConfigSectionRegistry;
-use Splicewire\Beam\Accounts\Config\BeamAccountsSection;
 use Splicewire\Beam\Doctor\BeamDoctorManifest;
 use Splicewire\Beam\Entitlements\EntitlementKeyUniverse;
 use Splicewire\Beam\Flows\FlowCatalog;
@@ -449,6 +453,7 @@ class BeamAccountsServiceProvider extends PackageServiceProvider implements Chai
         // them by class name is what lets a test `BeamAccounts::swap()` them.
         $this->app->singleton(BeamAccountsManager::class);
         $this->app->singleton(BeamDemoManager::class);
+        $this->app->singleton(RoleDefinitionRegistry::class);
 
         $this->app->singleton(TeamProvisioner::class);
 
@@ -538,6 +543,8 @@ class BeamAccountsServiceProvider extends PackageServiceProvider implements Chai
      */
     public function packageBooted(): void
     {
+        $this->registerRoleDefinitions();
+
         // Every concern this package boots, contributed by the trait that OWNS it rather than
         // hand-listed here. Each link declares its own `order:`, so adding a concern is `use`-ing a
         // trait — and the sequence does not rest on where a `use` statement sits, which `pint`'s
@@ -644,6 +651,32 @@ class BeamAccountsServiceProvider extends PackageServiceProvider implements Chai
                 'splicewire/laravel-beam-accounts',
                 DemoSeedReachabilityAudit::class,
             );
+
+            // Role/ability cross-references are advisory: hosts may deliberately define a role
+            // without either mapping, while stale config keys are useful to surface.
+            $this->app->make(BeamDoctorManifest::class)->register(
+                'splicewire/laravel-beam-accounts',
+                RoleDefinitionCoverageAudit::class,
+                gate: false,
+            );
         }
+    }
+
+    /** Register beam's roles now, then let host config supersede package entries after all providers boot. */
+    protected function registerRoleDefinitions(): void
+    {
+        $registry = $this->app->make(RoleDefinitionRegistry::class);
+        $registry->register(new RoleDefinition('owner', 'Owner', invitable: false, assignable: true, grantEligible: true), by: 'splicewire/laravel-beam-accounts');
+        $registry->register(new RoleDefinition('admin', 'Admin', invitable: true, assignable: true, grantEligible: true), by: 'splicewire/laravel-beam-accounts');
+        $registry->register(new RoleDefinition('member', 'Member', invitable: true, assignable: true, grantEligible: false), by: 'splicewire/laravel-beam-accounts');
+
+        $this->app->booted(function () use ($registry): void {
+            $registry->attach(new ConfigRegistrar(
+                (array) config('beam.accounts.roles.definitions', []),
+                'beam.accounts.roles.definitions',
+            ));
+
+            $registry->assertOwnerAssignable();
+        });
     }
 }

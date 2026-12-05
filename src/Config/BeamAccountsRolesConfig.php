@@ -14,6 +14,9 @@ use Splicewire\Beam\Config\Attributes\ConfigKey;
 class BeamAccountsRolesConfig extends Data
 {
     public function __construct(
+        /** @var array<string, array{label: string, invitable: bool, assignable: bool, grantEligible: bool}> */
+        #[Title('Definitions'), Description('Open team-role definitions. Every definition must name the invitation, assignment, and grant-eligibility gates.'), ConfigKey, MapValues(BeamAccountsRoleDefinitionConfig::class)]
+        public array $definitions,
         #[Title('Abilities'), Description('Ability lists assigned to the built-in team roles.'), ConfigKey]
         public BeamAccountsRolesAbilitiesConfig $abilities,
         /** @var array<string, array<string, list<string>>> */

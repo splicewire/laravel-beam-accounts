@@ -405,6 +405,9 @@ return [
     // absent from this map holds nothing. Tokens are the cascade's own spelling — `force-delete`,
     // not `forceDelete`.
     'roles' => [
+        // Open role vocabulary. Each host/package entry states every gate explicitly; beam's
+        // owner/admin/member definitions are registered in code and can be superseded by key.
+        'definitions' => [],
         'abilities' => RolePermissions::DEFAULT_ABILITIES,
 
         // Tokens granted to a role BY NAME: `[role => [ModelClass::class => [abilities]]]`. The tiering

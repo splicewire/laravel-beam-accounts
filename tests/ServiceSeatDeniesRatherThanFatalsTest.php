@@ -164,8 +164,8 @@ it('still permits an owner seat — the positive control', function () {
         ->and(Gate::forUser($this->owner)->allows('manageInvitations', $this->hostTeam))->toBeTrue()
         ->and(Gate::forUser($this->owner)->allows('manageMembers', $this->beamTeam))->toBeTrue()
         ->and(Gate::forUser($this->owner)->allows('manageInvitations', $this->beamTeam))->toBeTrue()
-        ->and($this->hostTeam->memberRole($this->owner))->toBe(Role::Owner)
-        ->and($this->beamTeam->memberRole($this->owner))->toBe(Role::Owner);
+        ->and($this->hostTeam->memberRole($this->owner)?->key)->toBe('owner')
+        ->and($this->beamTeam->memberRole($this->owner)?->key)->toBe('owner');
 });
 
 /*
@@ -217,7 +217,7 @@ it('contains an unparseable role on Membership too, rather than fatalling', func
         ->where('user_id', $this->owner->getKey())
         ->firstOrFail();
 
-    expect($ownerMembership->memberRole())->toBe(Role::Owner)
+    expect($ownerMembership->memberRole()?->key)->toBe('owner')
         ->and($ownerMembership->memberUser()->getKey())->toBe($this->owner->getKey());
 
     // The stored value really is outside the enum — the premise, asserted rather than assumed.

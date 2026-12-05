@@ -5,6 +5,7 @@ namespace Splicewire\Beam\Accounts\Teams;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 use Spatie\Permission\PermissionRegistrar;
 use Splicewire\Beam\Accounts\Authorization\TeamMemberDecisions;
 use Splicewire\Beam\Accounts\Enums\Role;
@@ -12,6 +13,8 @@ use Splicewire\Beam\Accounts\Localization\AccountError;
 use Splicewire\Beam\Accounts\Models\Invitation;
 use Splicewire\Beam\Accounts\Models\Membership;
 use Splicewire\Beam\Accounts\Models\Team;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * The multi-member lifecycle over a single-DB team: invite → accept → change role
@@ -23,19 +26,19 @@ class TeamMembers
 {
     public function __construct(protected TeamProvisioner $provisioner) {}
 
-    public function invite(Team $team, Authenticatable $actor, string $email, Role|string $role = Role::Member): Invitation
+    public function invite(Team $team, Authenticatable $actor, string $email, Role|RoleDefinition|string $role = 'member'): Invitation
     {
         $this->assertOwner($team, $actor);
 
-        $role = $role instanceof Role ? $role : Role::from($role);
+        $role = $this->definition($role);
 
-        if (! in_array($role, Role::invitable(), true)) {
-            throw new \Splicewire\Beam\Accounts\Localization\AccountAuthorizationException(AccountError::RoleNotInvitable, ['role' => $role->value]);
+        if (! $role->invitable) {
+            throw new \Splicewire\Beam\Accounts\Localization\AccountAuthorizationException(AccountError::RoleNotInvitable, ['role' => $role->key]);
         }
 
         return Invitation::updateOrCreate(
             ['team_id' => $team->getKey(), 'email' => $email],
-            ['role' => $role->value, 'token' => (string) Str::uuid()],
+            ['role' => $role->key, 'token' => (string) Str::uuid()],
         );
     }
 
@@ -44,24 +47,32 @@ class TeamMembers
      */
     public function accept(Invitation $invitation, Authenticatable $user): Membership
     {
-        $membership = $this->provisioner->addMember($user, $invitation->team, $invitation->role);
+        $role = app(RoleDefinitionRegistry::class)->get((string) $invitation->role);
+        if ($role === null) {
+            throw new InvalidArgumentException("Invitation role [{$invitation->role}] is not registered in [beam.accounts.roles.definitions].");
+        }
+
+        $membership = $this->provisioner->addMember($user, $invitation->team, $role);
 
         $invitation->delete();
 
         return $membership;
     }
 
-    public function changeRole(Team $team, Authenticatable $actor, Authenticatable $member, Role|string $role): Membership
+    public function changeRole(Team $team, Authenticatable $actor, Authenticatable $member, Role|RoleDefinition|string $role): Membership
     {
         $this->assertOwner($team, $actor);
 
-        $role = $role instanceof Role ? $role : Role::from($role);
+        $role = $this->definition($role);
+        if (! $role->assignable) {
+            throw new \Splicewire\Beam\Accounts\Localization\AccountAuthorizationException(AccountError::RoleNotAssignable, ['role' => $role->key]);
+        }
 
         $membership = Membership::where('team_id', $team->getKey())
             ->where('user_id', $member->getKey())
             ->firstOrFail();
 
-        $membership->update(['role' => $role->value]);
+        $membership->update(['role' => $role->key]);
         $this->provisioner->syncSpatieRole($member, $team, $role);
 
         return $membership;
@@ -99,7 +110,7 @@ class TeamMembers
         $isOwner = $team->user_id == $actor->getKey()
             || Membership::where('team_id', $team->getKey())
                 ->where('user_id', $actor->getKey())
-                ->where('role', Role::Owner->value)
+                ->where('role', 'owner')
                 ->exists();
 
         if (! $isOwner) {
@@ -108,5 +119,14 @@ class TeamMembers
 
         // An owner check outside the Gate: a scoped credential also carries `manageMembers`' names (credential-scope 07).
         TeamMemberDecisions::authorize($actor, TeamMemberDecisions::MANAGE, $team);
+    }
+
+    private function definition(Role|RoleDefinition|string $role): RoleDefinition
+    {
+        if ($role instanceof RoleDefinition) {
+            return $role;
+        }
+
+        return app(RoleDefinitionRegistry::class)->require($role instanceof Role ? $role->value : $role);
     }
 }

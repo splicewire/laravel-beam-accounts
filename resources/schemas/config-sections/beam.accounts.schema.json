@@ -778,6 +778,38 @@
                 "pages"
             ]
         },
+        "BeamAccountsRoleDefinitionConfig": {
+            "type": "object",
+            "title": "BeamAccountsRoleDefinitionConfig",
+            "properties": {
+                "label": {
+                    "type": "string",
+                    "title": "Label",
+                    "description": "The human-readable role label."
+                },
+                "invitable": {
+                    "type": "boolean",
+                    "title": "Invitable",
+                    "description": "Whether this role may be assigned through an invitation."
+                },
+                "assignable": {
+                    "type": "boolean",
+                    "title": "Assignable",
+                    "description": "Whether a team administrator may assign this role."
+                },
+                "grantEligible": {
+                    "type": "boolean",
+                    "title": "Grant eligible",
+                    "description": "Whether this role may receive permission-cascade grants."
+                }
+            },
+            "required": [
+                "label",
+                "invitable",
+                "assignable",
+                "grantEligible"
+            ]
+        },
         "BeamAccountsRolesAbilitiesConfig": {
             "type": "object",
             "title": "BeamAccountsRolesAbilitiesConfig",
@@ -817,6 +849,22 @@
             "type": "object",
             "title": "BeamAccountsRolesConfig",
             "properties": {
+                "definitions": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "additionalProperties": {
+                                "$ref": "#/$defs/BeamAccountsRoleDefinitionConfig"
+                            },
+                            "title": "Definitions",
+                            "description": "Open team-role definitions. Every definition must name the invitation, assignment, and grant-eligibility gates."
+                        },
+                        {
+                            "type": "array",
+                            "maxItems": 0
+                        }
+                    ]
+                },
                 "abilities": {
                     "$ref": "#/$defs/BeamAccountsRolesAbilitiesConfig",
                     "title": "Abilities",
@@ -837,6 +885,7 @@
                 }
             },
             "required": [
+                "definitions",
                 "abilities",
                 "grants"
             ]

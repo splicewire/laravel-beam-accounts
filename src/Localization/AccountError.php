@@ -98,6 +98,9 @@ enum AccountError: string implements CodedError
     #[Message('This invitation link is not valid.')]
     case InvitationInvalid = 'invitation_invalid';
 
+    #[Message('This invitation uses a role that is no longer available. Ask the team owner for a new invitation.')]
+    case InvitationRoleUnknown = 'invitation_role_unknown';
+
     #[Message('Unknown demo subject [:subject]. Expected one of: :expected')]
     case DemoUnknown = 'demo_unknown';
 
@@ -169,6 +172,9 @@ enum AccountError: string implements CodedError
 
     #[Message('The :role role cannot be assigned by invitation.')]
     case RoleNotInvitable = 'role_not_invitable';
+
+    #[Message('The :role role cannot be assigned to a team member.')]
+    case RoleNotAssignable = 'role_not_assignable';
 
     #[Message('The team owner cannot be removed.')]
     case RemoveOwner = 'remove_owner';

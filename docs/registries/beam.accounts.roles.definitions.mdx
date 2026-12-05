@@ -1,0 +1,53 @@
+---
+title: Membership role definitions
+segment: beam.accounts.roles.definitions
+nav_order: 120
+excerpt: The host's declared vocabulary of membership roles and their invitation, assignment, and grant gates.
+---
+
+# Membership role definitions
+
+`beam.accounts.roles.definitions` is the membership role vocabulary. Each key is a stable stored
+role value; its definition supplies the display label and explicitly declares whether the role can
+be invited, assigned, and used as a grant principal.
+
+{/* registry-facts:start — generated from the #[IsRegistry] declaration; regenerate it, do not edit between these markers. */}
+
+- **Root:** `beam.accounts.roles.definitions`
+- **Entries:** `Splicewire\Beam\Accounts\Roles\RoleDefinition`
+- **Duplicate keys:** Supersede — a later registration under a taken key replaces the earlier entry, in its place
+- **Population:** Required — an empty registry is reported as unpopulated
+- **Order:** `100` (display order, ascending)
+- **Declared by:** `Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry`
+
+{/* registry-facts:end */}
+
+<RegistryRegistrants root="beam.accounts.roles.definitions" />
+
+## Configuration
+
+The package registers `owner`, `admin`, and `member`. Hosts may add or replace definitions in
+`config/beam/accounts.php`:
+
+```php
+'roles' => [
+    'definitions' => [
+        'support' => [
+            'label' => 'Merchant compliance',
+            'invitable' => true,
+            'assignable' => true,
+            'grantEligible' => true,
+        ],
+    ],
+],
+```
+
+All three gates and the label are required. The `owner` definition must remain assignable or the
+host fails during boot. Invitation and membership inputs validate against the corresponding
+registered gate; stored unknown values remain readable as unknown data and do not authorize access.
+
+## Consumers
+
+`RoleDefinitionRegistry` exposes the full definitions and filtered role values/options. Accounts,
+tenancy, and tower use the same registry for membership writes, invitation choices, and operator
+controls, so a host role does not need to be added to a package enum.

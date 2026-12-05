@@ -1,10 +1,10 @@
 <?php
 
 use Illuminate\Validation\ValidationException;
-use Spatie\LaravelData\Attributes\Validation\In;
-use Spatie\LaravelData\Support\Validation\ValidationPath;
 use Splicewire\Beam\Accounts\Data\CreateInvitationData;
 use Splicewire\Beam\Accounts\Enums\Role;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 // attention-surfaces 36: the invite role validates against Role's invitable cases, not a literal list.
 
@@ -16,20 +16,22 @@ it('still accepts every role the literal list accepted', function (array $input,
     'omitted (default)' => [[], 'member'],
 ]);
 
-it('refuses the excluded owner case and a value outside the enum', function (string $role) {
+it('refuses the excluded owner case and a value outside the registry', function (string $role) {
     expect(fn () => CreateInvitationData::validateAndCreate(['email' => 'new@example.test', 'role' => $role]))
         ->toThrow(ValidationException::class);
 })->with(['owner (excluded case)' => 'owner', 'outside the enum' => 'service']);
 
-it('reads the invitable set from the enum, so the validation set and Role::invitable() are one declaration', function () {
+it('keeps Role as the built-in snapshot while invitation filters use registered definitions', function () {
+    app(RoleDefinitionRegistry::class)->register(new RoleDefinition('support', 'Support', invitable: true, assignable: true, grantEligible: true));
+
     expect(Role::invitable())->toBe(Role::INVITABLE)
-        ->and(Role::invitableValues())->toBe(['admin', 'member']);
+        ->and(Role::invitableValues())->toBe(['admin', 'member'])
+        ->and(CreateInvitationData::invitableRoles())->toBe(['admin', 'member', 'support'])
+        ->and(CreateInvitationData::validateAndCreate(['email' => 'new@example.test', 'role' => 'support'])->role)->toBe('support');
 });
 
-it('offers the same options in the schema-form', function () {
-    // The schema-form's In projection (data-schemas ValidationAttributeStrategy::applyInConstraint) parses
-    // this rule string; the literal list produced exactly `in:"admin","member"`.
-    $in = (new ReflectionProperty(CreateInvitationData::class, 'role'))->getAttributes(In::class)[0]->newInstance();
-
-    expect((string) $in->getRule(ValidationPath::create()))->toBe('in:"admin","member"');
+it('uses a named error when a role config omits a required gate', function () {
+    expect(fn () => app(RoleDefinitionRegistry::class)->register('support', [
+        'label' => 'Support', 'assignable' => true, 'grantEligible' => true,
+    ]))->toThrow(InvalidArgumentException::class, 'Config [beam.accounts.roles.definitions.support] omits required gate [invitable].');
 });

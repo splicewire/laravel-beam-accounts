@@ -6,8 +6,9 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Splicewire\Beam\Accounts\Contracts\MembershipContract;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Facades\Beam;
 
 /**
@@ -67,9 +68,9 @@ class Membership extends Model implements MembershipContract
      * hydrated by a `select()` that omitted `role` has a null attribute regardless of the schema.
      * `Role::tryFrom(null)` is a TypeError, which would reintroduce the fatal this method removes.
      */
-    public function memberRole(): ?Role
+    public function memberRole(): ?RoleDefinition
     {
-        return $this->role !== null ? Role::tryFrom($this->role) : null;
+        return $this->role !== null ? app(RoleDefinitionRegistry::class)->get((string) $this->role) : null;
     }
 
     public function isActive(): bool

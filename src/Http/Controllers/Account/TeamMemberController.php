@@ -12,9 +12,9 @@ use Splicewire\Beam\Accounts\Contracts\TeamContract;
 use Splicewire\Beam\Accounts\Data\AccountErrorData;
 use Splicewire\Beam\Accounts\Data\MembershipData;
 use Splicewire\Beam\Accounts\Data\RoleOptionsData;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Frame\Sources\MembershipSource;
 use Splicewire\Beam\Accounts\Localization\AccountError;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 
 /**
  * The ACCOUNT-TIER team-members surface — list, role vocabulary, role change, remove.
@@ -74,7 +74,7 @@ class TeamMemberController extends Controller
     #[ResponseFromData(RoleOptionsData::class)]
     public function roles(Request $request): JsonResponse
     {
-        // Both subsets come from the Role enum (kept out of the docblock, which the API reference
+        // Both subsets come from the role-definition registry (kept out of the docblock, which the API reference
         // publishes: owner-review-20261112 F88-a).
         TeamMemberDecisions::authorize($request->user(), TeamMemberDecisions::VIEW, $this->team($request));
 
@@ -95,7 +95,7 @@ class TeamMemberController extends Controller
         $this->assertOwner($team, $request->user());
 
         $validated = $request->validate([
-            'role' => ['required', 'string', 'in:'.implode(',', Role::values())],
+            'role' => ['required', 'string', 'in:'.implode(',', app(RoleDefinitionRegistry::class)->assignableValues())],
         ]);
 
         $member = $this->member($team, $id);
@@ -104,9 +104,9 @@ class TeamMemberController extends Controller
             return response()->json((new AccountErrorData(AccountError::MemberNotFound->message(), AccountError::MemberNotFound->code()))->toArray(), 404);
         }
 
-        $role = Role::from($validated['role']);
+        $role = app(RoleDefinitionRegistry::class)->require($validated['role']);
 
-        if ($team->memberRole($member) === Role::Owner && $role !== Role::Owner && $this->ownerCount($team) < 2) {
+        if ($team->memberRole($member)?->key === 'owner' && $role->key !== 'owner' && $this->ownerCount($team) < 2) {
             return response()->json((new AccountErrorData(AccountError::LastOwner->message(), AccountError::LastOwner->code()))->toArray(), 422);
         }
 
@@ -132,7 +132,7 @@ class TeamMemberController extends Controller
             return response()->json((new AccountErrorData(AccountError::MemberNotFound->message(), AccountError::MemberNotFound->code()))->toArray(), 404);
         }
 
-        if ($team->memberRole($member) === Role::Owner && $this->ownerCount($team) < 2) {
+        if ($team->memberRole($member)?->key === 'owner' && $this->ownerCount($team) < 2) {
             return response()->json((new AccountErrorData(AccountError::LastOwner->message(), AccountError::LastOwner->code()))->toArray(), 422);
         }
 
@@ -174,7 +174,7 @@ class TeamMemberController extends Controller
      */
     protected function assertOwner(TeamContract $team, ?Authenticatable $user): void
     {
-        AccountError::TeamOwnerRequired->abortUnless($user !== null && $team->memberRole($user) === Role::Owner, 403);
+        AccountError::TeamOwnerRequired->abortUnless($user !== null && $team->memberRole($user)?->key === 'owner', 403);
         TeamMemberDecisions::authorize($user, TeamMemberDecisions::MANAGE, $team);
     }
 
@@ -207,7 +207,7 @@ class TeamMemberController extends Controller
     protected function ownerCount(TeamContract $team): int
     {
         return $this->members($team)
-            ->filter(fn (Authenticatable $user): bool => $team->memberRole($user) === Role::Owner)
+            ->filter(fn (Authenticatable $user): bool => $team->memberRole($user)?->key === 'owner')
             ->count();
     }
 

@@ -18,9 +18,8 @@ use Splicewire\Beam\Accounts\Teams\InvitationRedemption;
  * resolved to a live invitation: an invalid or tampered link names nothing, so a guessed token learns no
  * team name.
  *
- * `roleLabel` is the role's display label from the Role enum's catalog line (beam's ladder, localization 69b), so the
- * invitee reads the role in their language. It is null when the role string is not a {@see \Splicewire\Beam\Accounts\Enums\Role}
- * case, and the page then derives the label from `role` itself.
+ * `roleLabel` is the registered role's display label (using beam's localized label for its three
+ * snapshot roles), so the invitee reads the role in their language. It is null when the key no longer resolves.
  *
  * `acceptUrl` is the `redeem` operation's URL (present only when the viewer can redeem); `registerUrl` /
  * `loginUrl` / `logoutUrl` are the host's Fortify routes when it mounts them, so the page never offers a

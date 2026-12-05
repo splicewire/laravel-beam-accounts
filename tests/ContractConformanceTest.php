@@ -32,7 +32,7 @@ it('makes the concrete Membership implement MembershipContract', function () {
 
     expect($membership)->toBeInstanceOf(MembershipContract::class)
         ->and($membership->memberUser()->getKey())->toBe($this->owner->getKey())
-        ->and($membership->memberRole())->toBe(Role::Owner)
+        ->and($membership->memberRole()?->key)->toBe('owner')
         ->and($membership->isActive())->toBeTrue();
 });
 
@@ -43,16 +43,16 @@ it('exposes the team surface through the contract methods', function () {
     expect($team->teamKey())->toBe($this->team->getKey())
         ->and($team->hasMember($this->owner))->toBeTrue()
         ->and($team->hasMember($this->member))->toBeFalse()
-        ->and($team->memberRole($this->owner))->toBe(Role::Owner)
+        ->and($team->memberRole($this->owner)?->key)->toBe('owner')
         ->and($team->memberRole($this->member))->toBeNull();
 
     // assignMember is idempotent and updates an existing seat's role.
-    $team->assignMember($this->member, Role::Member);
+    $team->assignMember($this->member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('member'));
     expect($team->hasMember($this->member))->toBeTrue()
-        ->and($team->memberRole($this->member))->toBe(Role::Member);
+        ->and($team->memberRole($this->member)?->key)->toBe('member');
 
-    $team->assignMember($this->member, Role::Admin);
-    expect($team->memberRole($this->member))->toBe(Role::Admin)
+    $team->assignMember($this->member, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('admin'));
+    expect($team->memberRole($this->member)?->key)->toBe('admin')
         ->and(Membership::where('team_id', $team->teamKey())->where('user_id', $this->member->getKey())->count())->toBe(1);
 
     // removeMember detaches the seat.

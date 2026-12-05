@@ -53,9 +53,12 @@ class TeamInvitationNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         $role = ucfirst((string) $this->invitation->role);
-        $knownRole = \Splicewire\Beam\Accounts\Enums\Role::tryFrom((string) $this->invitation->role);
-        if ($knownRole !== null) {
-            $role = app(\Splicewire\Beam\Localization\BeamSchemaText::class)->enumCaseLabel($knownRole, $role);
+        $definition = app(\Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->get((string) $this->invitation->role);
+        if ($definition !== null) {
+            $knownRole = \Splicewire\Beam\Accounts\Enums\Role::tryFrom($definition->key);
+            $role = $knownRole === null
+                ? $definition->label
+                : app(\Splicewire\Beam\Localization\BeamSchemaText::class)->enumCaseLabel($knownRole, $definition->label);
         }
         $who = $this->inviterName ?? __('beam-accounts::messages.inviter');
 

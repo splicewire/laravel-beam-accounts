@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Models\Invitation;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Accounts\Tests\Fixtures\HostTeam;
 use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 
@@ -49,7 +50,7 @@ beforeEach(function () {
 
     $this->seat = function (string $email, Role $role): User {
         $user = User::create(['name' => $email, 'email' => $email, 'password' => 'x']);
-        $this->team->assignMember($user, $role);
+        $this->team->assignMember($user, app(RoleDefinitionRegistry::class)->require($role->value));
 
         return $user;
     };
@@ -116,7 +117,7 @@ it('compares the team key as a string, so a numeric team key is not a type misma
     config(['beam.accounts.teams.resolver' => fn (): ?object => HostTeam::find('7')]);
 
     $owner = User::create(['name' => 'Own', 'email' => 'own-num@example.test', 'password' => 'x']);
-    $numeric->assignMember($owner, Role::Owner);
+    $numeric->assignMember($owner, app(RoleDefinitionRegistry::class)->require('owner'));
 
     $invitation = Invitation::create([
         'team_id' => 7,

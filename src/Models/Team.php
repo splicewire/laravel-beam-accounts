@@ -10,8 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use Splicewire\Beam\Accounts\Contracts\TeamContract;
-use Splicewire\Beam\Accounts\Enums\Role;
 use Splicewire\Beam\Accounts\Facades\BeamAccounts;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Facades\Beam;
 
 /**
@@ -153,28 +154,22 @@ class Team extends Model implements TeamContract
         return $this->memberships()->where('user_id', $user->getKey())->exists();
     }
 
-    public function memberRole(Authenticatable $user): ?Role
+    public function memberRole(Authenticatable $user): ?RoleDefinition
     {
         $value = $this->memberships()
             ->where('user_id', $user->getKey())
             ->value('role');
 
-        // `tryFrom` for the same reason, and at the same cost, as
-        // {@see \Splicewire\Beam\Accounts\Concerns\HasMembers::memberRole()} — read that note; it is
-        // the long-form one. Beam's own `memberships.role` is a plain string column too, so this
-        // reader is equally at the mercy of what a seeder wrote, and the signature was already
-        // `?Role` so containing here costs no interface change. `Membership::memberRole()` was the
-        // one sibling left unconverged — `MembershipContract` declared it `: Role`, so widening it
-        // was a published-interface change and out of that change's scope. It is converged now; the
-        // contract reads `?Role`, which implementers accept unchanged by return-type covariance.
-        return $value !== null ? Role::tryFrom($value) : null;
+        // The stored role string is resolved through the open registry. Unknown values remain null;
+        // caller-selected role keys use the registry's strict resolve path before reaching writes.
+        return $value !== null ? app(RoleDefinitionRegistry::class)->get((string) $value) : null;
     }
 
-    public function assignMember(Authenticatable $user, Role $role): void
+    public function assignMember(Authenticatable $user, RoleDefinition $role): void
     {
         Membership::updateOrCreate(
             ['team_id' => $this->getKey(), 'user_id' => $user->getKey()],
-            ['role' => $role->value],
+            ['role' => $role->key],
         );
     }
 

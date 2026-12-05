@@ -6,6 +6,8 @@ use Splicewire\Beam\Accounts\Models\Team;
 use Splicewire\Beam\Accounts\Notify\MembershipDirectory;
 use Splicewire\Beam\Accounts\Notify\RolesRecipientKind;
 use Splicewire\Beam\Accounts\Notify\TeamsRecipientKind;
+use Splicewire\Beam\Accounts\Roles\RoleDefinition;
+use Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry;
 use Splicewire\Beam\Accounts\Teams\TeamProvisioner;
 use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 use Splicewire\Beam\Notifications\Contracts\AccountsDirectory;
@@ -90,6 +92,20 @@ it('reads memberships.role, NOT spatie roles — the vocabulary syncRoles() woul
     // syncRoles() would silently wipe it on the next membership write anyway (beam-facade 156).
     expect(fn () => app(DefaultRecipientResolver::class)->resolve(['to_roles' => ['support']], []))
         ->toThrow(NoRecipientsForKind::class);
+});
+
+it('resolves a host registered membership role through to_roles against real memberships', function () {
+    $owner = member('owner@site.test', 'Owner');
+    $support = member('support@site.test', 'Support');
+    $team = teamWith($owner, 'Acme');
+    $definition = new RoleDefinition('support', 'Merchant compliance', invitable: false, assignable: true, grantEligible: true);
+    app(RoleDefinitionRegistry::class)->register($definition);
+    app(TeamProvisioner::class)->addMember($support, $team, $definition);
+
+    $recipients = app(DefaultRecipientResolver::class)->resolve(['to_roles' => ['support']], []);
+
+    expect($recipients)->toHaveCount(1)
+        ->and($recipients[0]->notifiable->email)->toBe('support@site.test');
 });
 
 it('resolves to_teams: by SLUG to every member of that team', function () {

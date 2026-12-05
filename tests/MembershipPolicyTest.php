@@ -76,7 +76,7 @@ it('denies membership abilities for a host member whose seat was removed', funct
         'email' => 'former-owner@example.test',
         'password' => 'password-1234',
     ]);
-    $team->assignMember($formerOwner, Role::Owner);
+    $team->assignMember($formerOwner, app(Splicewire\Beam\Accounts\Roles\RoleDefinitionRegistry::class)->require('owner'));
 
     expect($this->policy->manageMembers($formerOwner, $team))->toBeTrue()
         ->and($this->policy->manageInvitations($formerOwner, $team))->toBeTrue();
