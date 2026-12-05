@@ -77,7 +77,6 @@ trait WiresMeResource
             // the closure is handed only the record.
             project: fn (Model $user): AuthUserData => AuthUserData::fromUser($user, request()?->bearerToken()),
             readOnly: true,
-            frame: false,
         ));
     }
 }

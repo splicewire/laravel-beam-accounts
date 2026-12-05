@@ -61,10 +61,6 @@ class MeFrameResourceTest extends TestCase
             $table->timestamps();
         });
 
-        // Exercise the future typed consumer through Frame's existing producer slot,
-        // without changing the Particle declaration's current discovery eligibility.
-        $resource = app(ParticleResourceRegistry::class)->get('me');
-        app(CompositeResourceRegistry::class)->register($resource->toResourceDefinition());
         Route::middleware(['web', 'auth'])->get('/identity', [MeController::class, 'show']);
     }
 
@@ -83,13 +79,19 @@ class MeFrameResourceTest extends TestCase
         $this->assertSame('sqlite', DB::connection()->getDriverName());
         $this->assertSame(':memory:', DB::connection()->getDatabaseName());
         $this->assertSame(DB::connection()->getPdo(), DB::connection('central')->getPdo());
-        // Ruling A (root be8c9f95, 2026-11-01) rolls back af273e2's post-cutover premise: laravel-beam restored
-        // the explicit `frame: false` opt-out that a43875e (herd-frame-convergence ticket 17) had dropped. `me` is
-        // `frame: false` (WiresMeResource), so the Frame adapter does NOT address it — has('me') is false again.
-        // Presentation eligibility (hasFramedResource) was, and stays, false.
-        $this->assertFalse(app(ParticleResourceRegistryAdapter::class)->has('me'));
+        // herd-frame-convergence ticket 17 removed ParticleResource's `frame` switch: `me` is readable, so beam's
+        // Frame adapter addresses it with no test-side injection, and MePolicy plus the actor scope confine it.
+        // It is unlabelled, so it is still never presented in navigation (hasFramedResource stays false).
+        $this->assertTrue(app(ParticleResourceRegistryAdapter::class)->has('me'));
         $this->assertFalse(app(ParticleResourceRegistry::class)->hasFramedResource('me'));
         $this->assertTrue(app(ResourceRegistry::class)->has('me'));
+        // `/frame/resources/me` is served by the `beam` member and by no other producer.
+        $answering = array_values(array_filter(
+            app(CompositeResourceRegistry::class)->producers(),
+            fn (ResourceRegistry $member): bool => $member->has('me'),
+        ));
+        $this->assertCount(1, $answering);
+        $this->assertInstanceOf(ParticleResourceRegistryAdapter::class, $answering[0]);
 
         $ada = $this->user('Ada');
         $bo = $this->user('Bo');
