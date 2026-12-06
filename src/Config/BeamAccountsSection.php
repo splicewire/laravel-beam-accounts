@@ -17,17 +17,17 @@ use Spatie\LaravelData\Optional;
 class BeamAccountsSection extends ConfigSection
 {
     public function __construct(
-        #[Title('Guard'), Description('The session guard the account surface runs on. Satellites are session/cookie consumer apps — the token \'api\' guard is a separate, opt-in door (issue 07).'), ConfigKey]
+        #[Title('Guard'), Description('The session guard people sign in to the account pages with. Token sign-in for an API is a separate setting, under API, and is off unless turned on.'), ConfigKey]
         public string $guard,
-        #[Title('User model'), Description('The Authenticatable model registrations create and the profile surface edits. null falls back to the default auth provider model.'), ConfigKey]
+        #[Title('User model'), Description('The user model that registration creates and the profile pages edit. Leave it empty to use the model of the default auth provider.'), ConfigKey]
         public mixed $user_model,
-        #[Title('Tenant user model'), Description('The tenant-side (per-tenant replica) user model the central User syncs into, as a SyncMaster. The base User names it via config rather than importing a host class, so beam-accounts stays host-agnostic (ADR-0138).'), ConfigKey]
+        #[Title('Tenant user model'), Description('On a host with tenant databases, the user model each tenant keeps its own copy of users in. Every central user is kept in sync with that copy.'), ConfigKey]
         public mixed $tenant_user_model,
-        #[Title('Register routes'), Description('Register the package\'s settings routes (profile/security). Turn off if the host wants to wire the macro itself.'), ConfigKey(env: 'ACCOUNT_REGISTER_ROUTES')]
+        #[Title('Register routes'), Description('Whether the package mounts its own profile and security settings pages. Turn it off to mount those routes yourself.'), ConfigKey(env: 'ACCOUNT_REGISTER_ROUTES')]
         public bool|string $register_routes,
-        #[Title('Central migration fallback'), Description('Register published teams/ and tenant/ migrations on the central connection when beam-tenancy is absent. Hosts with their own tenancy migration routing set false; shared/ paths and stub publishing are unaffected. Default preserves single-host use.'), ConfigKey]
+        #[Title('Central migration fallback'), Description('When beam-tenancy is absent, makes the published team and tenant migrations available to Laravel\'s migrator on the central database. Turn it off if the host routes those migrations itself. Shared migrations and publishing are not affected.'), ConfigKey]
         public bool $central_migration_fallback,
-        #[Title('Publish auth migrations'), Description('Gate what configurePackage() declares via ->hasMigrations(). These control PUBLISH (vendor:publish / splicewire:beam:install) — copying a .stub onto the host\'s disk — and never runtime registration, which publish-only stubs do not do regardless of these flags.'), ConfigKey(env: 'ACCOUNT_PUBLISH_AUTH_MIGRATIONS')]
+        #[Title('Publish auth migrations'), Description('Whether install and vendor:publish copy the authentication migration files into the host project. It only affects publishing, never which migrations run.'), ConfigKey(env: 'ACCOUNT_PUBLISH_AUTH_MIGRATIONS')]
         public bool|string $publish_auth_migrations,
         #[Title('Publish migrations'), Description('Controls publishing the package migration stubs to the host project.'), ConfigKey(env: 'ACCOUNT_PUBLISH_MIGRATIONS')]
         public bool|string $publish_migrations,
@@ -37,41 +37,41 @@ class BeamAccountsSection extends ConfigSection
         public bool|string|Optional $register_migrations,
         #[Title('Bootstrap Fortify'), Description('Registers Fortify authentication actions and rate limiters. Disable this when the host provides its own authentication stack.'), ConfigKey(env: 'ACCOUNT_BOOTSTRAP_FORTIFY')]
         public bool|string $bootstrap_fortify,
-        #[Title('Doors'), Description('Who may become a user here (purchase-walkthrough M10, rule BUY-9), declared ONCE. `Doors\AccountDoors` decides every door from it and is the only central User create. Fortify\'s registration feature follows `registration` (a closed door mounts no route).'), ConfigKey]
+        #[Title('Doors'), Description('Who may become a user here: open or closed registration, OAuth sign-in, accounts an operator creates, and addresses reserved for machine accounts. Every new account goes through these rules, and closed registration mounts no sign-up page.'), ConfigKey]
         public BeamAccountsDoorsConfig $doors,
-        #[Title('Password reset URL'), Description('Where the reset-link email points, carrying the broker token + email in the query string. A host that resets in an SPA declares its page here (e.g. the flagship\'s `/ui/reset-password`). Unset → the named `password.reset` page (Fortify\'s), else `/reset-password` on the app URL.'), ConfigKey(env: 'PASSWORD_RESET_URL')]
+        #[Title('Password reset URL'), Description('The page the password reset email links to, with the reset token and email address added to the link. Leave it empty to use the password.reset page, or /reset-password on the app URL if there is none.'), ConfigKey(env: 'PASSWORD_RESET_URL')]
         public ?string $password_reset_url,
-        #[Title('Routes'), Description('Prefix + route middleware for the settings surface.'), ConfigKey]
+        #[Title('Routes'), Description('The URL prefix and middleware of the account settings pages.'), ConfigKey]
         public BeamAccountsRoutesConfig $routes,
-        #[Title('API root'), Description('The URI root the account-tier REST survivors mount under — tokens (reveal-once mint + lifecycle), members (role change + remove), invitations (send/resend/revoke).'), ConfigKey(env: 'ACCOUNT_API_ROOT')]
+        #[Title('API root'), Description('The URL the account API is served under: creating and revoking tokens, changing or removing team members, and sending or revoking invitations.'), ConfigKey(env: 'ACCOUNT_API_ROOT')]
         public string $api_root,
-        #[Title('Personal team name'), Description('Name given to the personal team provisioned on registration. {name} is the user\'s name.'), ConfigKey]
+        #[Title('Personal team name'), Description('The name of the personal team each new user gets when they register. {name} is replaced with their name.'), ConfigKey]
         public string $personal_team_name,
-        #[Title('Permissions'), Description('The permission schema this host is committed to — the declared half of a pairing this package ships both sides of and binds NEITHER.'), ConfigKey]
+        #[Title('Permissions'), Description('Declares the permission schema this host uses, so the doctor can check that the published migrations and models agree with it. Nothing reads it while serving requests.'), ConfigKey]
         public BeamAccountsPermissionsConfig $permissions,
-        #[Title('Demo'), Description('Demo account behavior, signed login links and the credentials used by the demo seeder.'), ConfigKey]
+        #[Title('Demo'), Description('Demo sign-in: whether it is on, the signed sign-in links and user search on the login page, and the accounts the demo seeder creates.'), ConfigKey]
         public BeamAccountsDemoConfig $demo,
-        #[Title('Impersonation'), Description('Operator impersonation (particle-identity-resources ticket 03) — the audited "act as this customer" power, distinct from the demo login-as above.'), ConfigKey]
+        #[Title('Impersonation'), Description('Lets an authorised operator act as a customer, with each use recorded. This is separate from demo sign-in.'), ConfigKey]
         public BeamAccountsImpersonationConfig $impersonation,
-        #[Title('API'), Description('The "proprietary API layer" seam — a satellite\'s second door, for exposing its own token-authenticated API to its own end-users/mobile clients. Prepared but NOT provisioned: default-off, wired to no consumer, no endpoints.'), ConfigKey]
+        #[Title('API'), Description('Token sign-in for an API this host offers its own users and mobile apps. It is off by default and adds no endpoints of its own.'), ConfigKey]
         public BeamAccountsApiConfig $api,
-        #[Title('Keys'), Description('The per-host KEY-MANAGEMENT seam. beam operates separately from splicewire, so a beam site manages keys only for ITSELF — each site owns its own keys, there is no central token store and no cross-host reach.'), ConfigKey]
+        #[Title('Keys'), Description('Access key management for this site. Each site manages only its own keys; no key store is shared between sites.'), ConfigKey]
         public BeamAccountsKeysConfig $keys,
-        #[Title('OIDC'), Description('The per-host OIDC-ISSUER seam (tenant-database-upsell ticket 16): tower proves its own identity to any OIDC-federation-capable consumer (GCP Workload Identity Federation, most immediately) via a self-hosted JWKS + short-lived self-signed JWTs, never a static secret.'), ConfigKey]
+        #[Title('OIDC'), Description('Lets this site prove who it is to services that accept OpenID Connect federation, such as Google Cloud Workload Identity Federation, with short-lived signed tokens instead of a stored secret.'), ConfigKey]
         public BeamAccountsOidcConfig $oidc,
-        #[Title('Entitlements'), Description('Declarative named ENTITLEMENT BUNDLES (Frame OS ticket 09, ADR-0013 §3/§5). A bundle is a named Set<entitlementKey> — the reusable product-facing unit a plan maps to.'), ConfigKey]
+        #[Title('Entitlements'), Description('What people are entitled to: named bundles of entitlements that plans map to, where each person\'s plan is read from, and any extra grants on top.'), ConfigKey]
         public BeamAccountsEntitlementsConfig $entitlements,
         #[Title('Teams'), Description('The team-admin resources (Members / Invitations) scope to the acting request\'s team. The domain-neutral default is the current user\'s current-or-personal team; a host whose active team is a different concept, such as a per-request tenant, supplies teams.resolver.'), ConfigKey]
         public BeamAccountsTeamsConfig $teams,
-        #[Title('Roles'), Description('What each team role may DO to a cascade-policed model — the permission rows `Authorization\RolePermissions` writes and attaches whenever a team-scoped spatie role is created ({@see \Splicewire\Beam\Accounts\Teams\TeamProvisioner::syncSpatieRole()}).'), ConfigKey]
+        #[Title('Roles'), Description('What each team role may do to records whose access is checked by permission. These permissions are given to a team role whenever one is created.'), ConfigKey]
         public BeamAccountsRolesConfig $roles,
-        #[Title('Tokens'), Description('The API-tokens resource. `model` is the PAT model the list/revoke reads (a host with a bespoke PAT — its own connection, a uuid key — binds its class; null = the package\'s own model).'), ConfigKey]
+        #[Title('Tokens'), Description('Personal access tokens: the model and database they are stored in, which tokens each person may see, the kinds of machine token, and the widest access a token may be given.'), ConfigKey]
         public BeamAccountsTokensConfig $tokens,
-        #[Title('Invitations'), Description('The invitations resource. `connection` is the seam that lets the one packaged `Invitation` serve a TENANTED host as well as a single-database one, and it is why `splicewire/laravel-beam-tenancy` no longer forks a `TenantInvitation`/`tenant_invitations` pair of its own.'), ConfigKey]
+        #[Title('Invitations'), Description('Team invitations, and the database they are stored in, so the same invitations work on a host with tenant databases and on a single-database host.'), ConfigKey]
         public BeamAccountsInvitationsConfig $invitations,
-        #[Title('Users'), Description('The users resource — the identity roster. `scope` is the load-bearing row-level isolation on the widest shared table in the package: an `(Builder, ?Authenticatable): Builder` callable applied to BOTH the list and the per-record read, so the two can never disagree.'), ConfigKey]
+        #[Title('Users'), Description('The list of users, and which of them each viewer may see. The same limit applies to the list and to opening a single user, so the two always agree.'), ConfigKey]
         public BeamAccountsUsersConfig $users,
-        #[Title('Operator shell'), Description('The package\'s `/operator` home (`operator.home`): the user, team and pending-invitation counts, and links to the operator pages this host mounts. `enabled` false leaves `/operator` entirely to the host (so does a host route already named `operator.home`).'), ConfigKey]
+        #[Title('Operator shell'), Description('The operator home page at /operator: counts of users, teams and pending invitations, with links to the operator pages this host offers. Turn it off to leave /operator to the host.'), ConfigKey]
         public BeamAccountsOperatorShellConfig $operator_shell,
     ) {
     }

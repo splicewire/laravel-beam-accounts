@@ -13,7 +13,7 @@ use Splicewire\Beam\Config\Attributes\ConfigKey;
 class BeamAccountsImpersonationConfig extends Data
 {
     public function __construct(
-        #[Title('Table'), Description('The table backing ImpersonationEvent. Null ⇒ `beam_impersonation_events` via the beam table-prefix seam.'), ConfigKey]
+        #[Title('Table'), Description('The database table each impersonation is recorded in. Leave it empty to use beam_impersonation_events, with the host\'s table prefix applied.'), ConfigKey]
         public mixed $table,
         #[Title('Ability'), Description('The ability gating the ACTOR on impersonate: may this principal impersonate anyone? The SUBJECT-side rule (not yourself, never another staff account) is UserPolicy and is not configurable. audiostud gates on its own bypass-marquee; the estate default is the operator entitlement.'), ConfigKey]
         public string $ability,

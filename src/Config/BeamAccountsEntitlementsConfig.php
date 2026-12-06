@@ -19,15 +19,15 @@ class BeamAccountsEntitlementsConfig extends Data
         /** @var array<string, list<string>> */
         #[Title('Bundles'), Description('Named entitlement bundles stored by \Splicewire\Beam\Accounts\Entitlements\BundleRegistry; each value is a list of entitlement names.'), ConfigKey(ceiling: ConfigTier::Host), MapValues('array')]
         public array $bundles,
-        #[Title('Realm grantable'), Description('The realm-root lookup port (Entitlements\Contracts\RealmGrantable) DefaultEntitlementResolver\'s grant cascade rides — unbound by default (null-default discipline, ADR-0009): with no realm roots to resolve, the cascade grants nothing.'), ConfigKey]
+        #[Title('Realm grantable'), Description('The class that finds the realms a principal belongs to, so a grant on a realm passes down to its members. Left empty, no entitlement is granted that way.'), ConfigKey]
         public mixed $realm_grantable,
-        #[Title('Grantees'), Description('Selects and authorizes records whose access grants are read on behalf of a principal. The resolver trusts returned records, so a host source must exclude member-equivalent seats. Missing in an older published nested config falls back to TeamGranteeSource; explicit null opts out.'), ConfigKey]
+        #[Title('Grantees'), Description('The class that picks which records pass their access grants on to a principal. Every record it returns is trusted, so a custom class must leave out seats that already count as members. Set it to null to turn this off; if the key is missing, team grants are used.'), ConfigKey]
         public ?string $grantees,
-        #[Title('Plan'), Description('tutorial-dx 04: where the principal\'s PLAN lives, read by the default module resolver (Entitlements\ModuleEntitlementResolver: realm defaults ∪ bundle(plan) ∪ grants).'), ConfigKey]
+        #[Title('Plan'), Description('Where a principal\'s plan is read from. A principal is entitled to the realm defaults, the bundle its plan names, and any extra grants.'), ConfigKey]
         public mixed $plan,
-        #[Title('Plan default'), Description('The bundle a principal with no plan composes (null: none).'), ConfigKey]
+        #[Title('Plan default'), Description('The bundle a principal with no plan is given. Leave it empty to give none.'), ConfigKey]
         public mixed $plan_default,
-        #[Title('Grants'), Description('Derived grants: Entitlements\GrantSource classes, each declaring its keys statically.'), ConfigKey, ArrayItems('string')]
+        #[Title('Grants'), Description('Classes that grant entitlements on top of the plan. Each one lists the entitlements it can grant.'), ConfigKey, ArrayItems('string')]
         public array $grants,
     ) {
     }

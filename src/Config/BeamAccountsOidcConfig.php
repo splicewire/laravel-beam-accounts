@@ -15,9 +15,9 @@ class BeamAccountsOidcConfig extends Data
     public function __construct(
         #[Title('Enabled'), Description('Enables the OpenID Connect issuer endpoints.'), ConfigKey(env: 'ACCOUNT_OIDC_ENABLED')]
         public bool|string $enabled,
-        #[Title('Issuer'), Description('Tower\'s issuer URL — must be the real, publicly-reachable HTTPS origin a federation consumer\'s own outbound fetch of `{issuer}/.well-known/openid-configuration` resolves against. Defaults to APP_URL; override only if the issuer must differ (e.g. a dedicated subdomain).'), ConfigKey(env: 'ACCOUNT_OIDC_ISSUER')]
+        #[Title('Issuer'), Description('The public HTTPS address this site signs tokens as. Other services fetch /.well-known/openid-configuration from it, so it must be reachable from outside. Defaults to the app URL; change it only to use a separate address.'), ConfigKey(env: 'ACCOUNT_OIDC_ISSUER')]
         public string $issuer,
-        #[Title('Signing key path'), Description('Where the RSA signing keypair lives on disk. Outside the webroot and outside any publish-only stub estate — this is host-generated secret material, never shipped by the package and never checked in.'), ConfigKey(env: 'ACCOUNT_OIDC_SIGNING_KEY_PATH')]
+        #[Title('Signing key path'), Description('Where the RSA key pair that signs tokens is kept on disk. The host generates it; keep it outside the web root and out of version control.'), ConfigKey(env: 'ACCOUNT_OIDC_SIGNING_KEY_PATH')]
         public string $signing_key_path,
     ) {
     }

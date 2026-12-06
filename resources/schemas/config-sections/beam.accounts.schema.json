@@ -8,7 +8,7 @@
         "guard": {
             "type": "string",
             "title": "Guard",
-            "description": "The session guard the account surface runs on. Satellites are session/cookie consumer apps — the token 'api' guard is a separate, opt-in door (issue 07).",
+            "description": "The session guard people sign in to the account pages with. Token sign-in for an API is a separate setting, under API, and is off unless turned on.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -22,7 +22,7 @@
                 "null"
             ],
             "title": "User model",
-            "description": "The Authenticatable model registrations create and the profile surface edits. null falls back to the default auth provider model.",
+            "description": "The user model that registration creates and the profile pages edit. Leave it empty to use the model of the default auth provider.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -36,7 +36,7 @@
                 "null"
             ],
             "title": "Tenant user model",
-            "description": "The tenant-side (per-tenant replica) user model the central User syncs into, as a SyncMaster. The base User names it via config rather than importing a host class, so beam-accounts stays host-agnostic (ADR-0138).",
+            "description": "On a host with tenant databases, the user model each tenant keeps its own copy of users in. Every central user is kept in sync with that copy.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -50,7 +50,7 @@
                 "boolean"
             ],
             "title": "Register routes",
-            "description": "Register the package's settings routes (profile/security). Turn off if the host wants to wire the macro itself.",
+            "description": "Whether the package mounts its own profile and security settings pages. Turn it off to mount those routes yourself.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -62,7 +62,7 @@
         "central_migration_fallback": {
             "type": "boolean",
             "title": "Central migration fallback",
-            "description": "Register published teams/ and tenant/ migrations on the central connection when beam-tenancy is absent. Hosts with their own tenancy migration routing set false; shared/ paths and stub publishing are unaffected. Default preserves single-host use.",
+            "description": "When beam-tenancy is absent, makes the published team and tenant migrations available to Laravel's migrator on the central database. Turn it off if the host routes those migrations itself. Shared migrations and publishing are not affected.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -76,7 +76,7 @@
                 "boolean"
             ],
             "title": "Publish auth migrations",
-            "description": "Gate what configurePackage() declares via ->hasMigrations(). These control PUBLISH (vendor:publish / splicewire:beam:install) — copying a .stub onto the host's disk — and never runtime registration, which publish-only stubs do not do regardless of these flags.",
+            "description": "Whether install and vendor:publish copy the authentication migration files into the host project. It only affects publishing, never which migrations run.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -146,7 +146,7 @@
         "doors": {
             "$ref": "#/$defs/BeamAccountsDoorsConfig",
             "title": "Doors",
-            "description": "Who may become a user here (purchase-walkthrough M10, rule BUY-9), declared ONCE. `Doors\\AccountDoors` decides every door from it and is the only central User create. Fortify's registration feature follows `registration` (a closed door mounts no route).",
+            "description": "Who may become a user here: open or closed registration, OAuth sign-in, accounts an operator creates, and addresses reserved for machine accounts. Every new account goes through these rules, and closed registration mounts no sign-up page.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -160,7 +160,7 @@
                 "null"
             ],
             "title": "Password reset URL",
-            "description": "Where the reset-link email points, carrying the broker token + email in the query string. A host that resets in an SPA declares its page here (e.g. the flagship's `/ui/reset-password`). Unset → the named `password.reset` page (Fortify's), else `/reset-password` on the app URL.",
+            "description": "The page the password reset email links to, with the reset token and email address added to the link. Leave it empty to use the password.reset page, or /reset-password on the app URL if there is none.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -172,7 +172,7 @@
         "routes": {
             "$ref": "#/$defs/BeamAccountsRoutesConfig",
             "title": "Routes",
-            "description": "Prefix + route middleware for the settings surface.",
+            "description": "The URL prefix and middleware of the account settings pages.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -183,7 +183,7 @@
         "api_root": {
             "type": "string",
             "title": "API root",
-            "description": "The URI root the account-tier REST survivors mount under — tokens (reveal-once mint + lifecycle), members (role change + remove), invitations (send/resend/revoke).",
+            "description": "The URL the account API is served under: creating and revoking tokens, changing or removing team members, and sending or revoking invitations.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -195,7 +195,7 @@
         "personal_team_name": {
             "type": "string",
             "title": "Personal team name",
-            "description": "Name given to the personal team provisioned on registration. {name} is the user's name.",
+            "description": "The name of the personal team each new user gets when they register. {name} is replaced with their name.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -206,7 +206,7 @@
         "permissions": {
             "$ref": "#/$defs/BeamAccountsPermissionsConfig",
             "title": "Permissions",
-            "description": "The permission schema this host is committed to — the declared half of a pairing this package ships both sides of and binds NEITHER.",
+            "description": "Declares the permission schema this host uses, so the doctor can check that the published migrations and models agree with it. Nothing reads it while serving requests.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -217,7 +217,7 @@
         "demo": {
             "$ref": "#/$defs/BeamAccountsDemoConfig",
             "title": "Demo",
-            "description": "Demo account behavior, signed login links and the credentials used by the demo seeder.",
+            "description": "Demo sign-in: whether it is on, the signed sign-in links and user search on the login page, and the accounts the demo seeder creates.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -228,7 +228,7 @@
         "impersonation": {
             "$ref": "#/$defs/BeamAccountsImpersonationConfig",
             "title": "Impersonation",
-            "description": "Operator impersonation (particle-identity-resources ticket 03) — the audited \"act as this customer\" power, distinct from the demo login-as above.",
+            "description": "Lets an authorised operator act as a customer, with each use recorded. This is separate from demo sign-in.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -239,7 +239,7 @@
         "api": {
             "$ref": "#/$defs/BeamAccountsApiConfig",
             "title": "API",
-            "description": "The \"proprietary API layer\" seam — a satellite's second door, for exposing its own token-authenticated API to its own end-users/mobile clients. Prepared but NOT provisioned: default-off, wired to no consumer, no endpoints.",
+            "description": "Token sign-in for an API this host offers its own users and mobile apps. It is off by default and adds no endpoints of its own.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -250,7 +250,7 @@
         "keys": {
             "$ref": "#/$defs/BeamAccountsKeysConfig",
             "title": "Keys",
-            "description": "The per-host KEY-MANAGEMENT seam. beam operates separately from splicewire, so a beam site manages keys only for ITSELF — each site owns its own keys, there is no central token store and no cross-host reach.",
+            "description": "Access key management for this site. Each site manages only its own keys; no key store is shared between sites.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -261,7 +261,7 @@
         "oidc": {
             "$ref": "#/$defs/BeamAccountsOidcConfig",
             "title": "OIDC",
-            "description": "The per-host OIDC-ISSUER seam (tenant-database-upsell ticket 16): tower proves its own identity to any OIDC-federation-capable consumer (GCP Workload Identity Federation, most immediately) via a self-hosted JWKS + short-lived self-signed JWTs, never a static secret.",
+            "description": "Lets this site prove who it is to services that accept OpenID Connect federation, such as Google Cloud Workload Identity Federation, with short-lived signed tokens instead of a stored secret.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -272,7 +272,7 @@
         "entitlements": {
             "$ref": "#/$defs/BeamAccountsEntitlementsConfig",
             "title": "Entitlements",
-            "description": "Declarative named ENTITLEMENT BUNDLES (Frame OS ticket 09, ADR-0013 §3/§5). A bundle is a named Set<entitlementKey> — the reusable product-facing unit a plan maps to.",
+            "description": "What people are entitled to: named bundles of entitlements that plans map to, where each person's plan is read from, and any extra grants on top.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -294,7 +294,7 @@
         "roles": {
             "$ref": "#/$defs/BeamAccountsRolesConfig",
             "title": "Roles",
-            "description": "What each team role may DO to a cascade-policed model — the permission rows `Authorization\\RolePermissions` writes and attaches whenever a team-scoped spatie role is created ({@see \\Splicewire\\Beam\\Accounts\\Teams\\TeamProvisioner::syncSpatieRole()}).",
+            "description": "What each team role may do to records whose access is checked by permission. These permissions are given to a team role whenever one is created.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -305,7 +305,7 @@
         "tokens": {
             "$ref": "#/$defs/BeamAccountsTokensConfig",
             "title": "Tokens",
-            "description": "The API-tokens resource. `model` is the PAT model the list/revoke reads (a host with a bespoke PAT — its own connection, a uuid key — binds its class; null = the package's own model).",
+            "description": "Personal access tokens: the model and database they are stored in, which tokens each person may see, the kinds of machine token, and the widest access a token may be given.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -316,7 +316,7 @@
         "invitations": {
             "$ref": "#/$defs/BeamAccountsInvitationsConfig",
             "title": "Invitations",
-            "description": "The invitations resource. `connection` is the seam that lets the one packaged `Invitation` serve a TENANTED host as well as a single-database one, and it is why `splicewire/laravel-beam-tenancy` no longer forks a `TenantInvitation`/`tenant_invitations` pair of its own.",
+            "description": "Team invitations, and the database they are stored in, so the same invitations work on a host with tenant databases and on a single-database host.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -327,7 +327,7 @@
         "users": {
             "$ref": "#/$defs/BeamAccountsUsersConfig",
             "title": "Users",
-            "description": "The users resource — the identity roster. `scope` is the load-bearing row-level isolation on the widest shared table in the package: an `(Builder, ?Authenticatable): Builder` callable applied to BOTH the list and the per-record read, so the two can never disagree.",
+            "description": "The list of users, and which of them each viewer may see. The same limit applies to the list and to opening a single user, so the two always agree.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -338,7 +338,7 @@
         "operator_shell": {
             "$ref": "#/$defs/BeamAccountsOperatorShellConfig",
             "title": "Operator shell",
-            "description": "The package's `/operator` home (`operator.home`): the user, team and pending-invitation counts, and links to the operator pages this host mounts. `enabled` false leaves `/operator` entirely to the host (so does a host route already named `operator.home`).",
+            "description": "The operator home page at /operator: counts of users, teams and pending invitations, with links to the operator pages this host offers. Turn it off to leave /operator to the host.",
             "x-beam-config": {
                 "ceiling": "host",
                 "effect": "deploy",
@@ -404,7 +404,7 @@
                         "null"
                     ],
                     "title": "Sign in",
-                    "description": "Where a refused or failed OAuth sign-in returns (with `?error=`). Null: the named `login` route."
+                    "description": "The page a refused or failed OAuth sign-in sends the visitor back to, with the error in the link. Leave it empty to use the login page."
                 }
             },
             "required": [
@@ -424,7 +424,7 @@
                         "null"
                     ],
                     "title": "Registration",
-                    "description": "Undeclared (null): the host's own Fortify feature list stands, and the package's registration action admits nobody. Declare 'open' or 'closed' (ACCOUNT_REGISTRATION) to let the policy set Fortify's registration feature."
+                    "description": "Whether anyone may sign up: open or closed, which also turns the sign-up page on or off. Leave it unset to keep the host's own Fortify settings; the package then lets nobody register through it."
                 },
                 "oauth": {
                     "$ref": "#/$defs/BeamAccountsDoorsOauthConfig",
@@ -442,7 +442,7 @@
                         "type": "string"
                     },
                     "title": "Service addresses",
-                    "description": "Addresses reserved for the service door (launch 289): a machine identity a host provisions through Door::Service. Every other door refuses them, so no person registers, signs up or is invited as one."
+                    "description": "Email addresses kept for the machine accounts this host creates. No person can register, sign up or be invited with one of them."
                 }
             },
             "required": [
@@ -503,7 +503,7 @@
                         "null"
                     ],
                     "title": "Enabled",
-                    "description": "Master switch. null (default) = on in every non-production environment, off in production. Set true to allow in a preview deploy — there the login-as links must be signed (the artisan command mints them), so it opens no hole."
+                    "description": "Turns demo sign-in on or off. Left unset, it is on everywhere except production. Turning it on for a preview deploy is safe, because sign-in links there only work when signed."
                 },
                 "login_links": {
                     "type": [
@@ -511,7 +511,7 @@
                         "boolean"
                     ],
                     "title": "Login links",
-                    "description": "DEMO MODE — may this host publish signed login-as links into a page a guest can load? Ships FALSE, and is the one key a host flips to get one-click demo sign-in on its login screen (beam-facade ticket 172)."
+                    "description": "Whether the login page shows signed links that sign a visitor in as a demo user in one click. Off by default; turn it on for a demo site."
                 },
                 "user_picker": {
                     "type": [
@@ -519,7 +519,7 @@
                         "boolean"
                     ],
                     "title": "User picker",
-                    "description": "LOG IN AS ANY USER — may the login page offer a typeahead over EVERY user in the system, each result a signed login-as link (owner-review-20261026 ticket 01, S1)? The widest demo door the package has: a guest types a name and becomes that user, demo subject or not."
+                    "description": "Whether the login page offers a search over every user, where picking one signs the visitor in as that user. This is the widest demo option: anyone who can load the page can become any user, not only demo users."
                 },
                 "login_link_minutes": {
                     "type": [
@@ -536,12 +536,12 @@
                         "null"
                     ],
                     "title": "Seed users",
-                    "description": "The DemoTeamSeeder's seed step is a `demo` step: which environment runs it is the Seeding Scenario's choice (config/beam/seed.php, seeding-scenarios 01). `local` includes demo; every environment without a scenario of its name gets `baseline`, which does not."
+                    "description": "Set it to false to stop the seeder creating demo users anywhere. Left unset or true, each environment's seeding scenario decides; the local scenario creates them and the baseline does not."
                 },
                 "password": {
                     "type": "string",
                     "title": "Password",
-                    "description": "Deterministic credentials the DemoTeamSeeder provisions and login-as targets."
+                    "description": "The password every demo account the seeder creates is given."
                 },
                 "email_domain": {
                     "type": "string",
@@ -569,7 +569,7 @@
                         "null"
                     ],
                     "title": "Table",
-                    "description": "The table backing ImpersonationEvent. Null ⇒ `beam_impersonation_events` via the beam table-prefix seam."
+                    "description": "The database table each impersonation is recorded in. Leave it empty to use beam_impersonation_events, with the host's table prefix applied."
                 },
                 "ability": {
                     "type": "string",
@@ -607,7 +607,7 @@
                         "null"
                     ],
                     "title": "Provider",
-                    "description": "null falls back to the same provider as the web guard."
+                    "description": "The user provider API sign-in checks tokens against. Leave it empty to use the same provider as the web guard."
                 },
                 "scope_enforcement": {
                     "type": "boolean",
@@ -661,12 +661,12 @@
                 "issuer": {
                     "type": "string",
                     "title": "Issuer",
-                    "description": "Tower's issuer URL — must be the real, publicly-reachable HTTPS origin a federation consumer's own outbound fetch of `{issuer}/.well-known/openid-configuration` resolves against. Defaults to APP_URL; override only if the issuer must differ (e.g. a dedicated subdomain)."
+                    "description": "The public HTTPS address this site signs tokens as. Other services fetch /.well-known/openid-configuration from it, so it must be reachable from outside. Defaults to the app URL; change it only to use a separate address."
                 },
                 "signing_key_path": {
                     "type": "string",
                     "title": "Signing key path",
-                    "description": "Where the RSA signing keypair lives on disk. Outside the webroot and outside any publish-only stub estate — this is host-generated secret material, never shipped by the package and never checked in."
+                    "description": "Where the RSA key pair that signs tokens is kept on disk. The host generates it; keep it outside the web root and out of version control."
                 }
             },
             "required": [
@@ -701,7 +701,7 @@
                         "null"
                     ],
                     "title": "Realm grantable",
-                    "description": "The realm-root lookup port (Entitlements\\Contracts\\RealmGrantable) DefaultEntitlementResolver's grant cascade rides — unbound by default (null-default discipline, ADR-0009): with no realm roots to resolve, the cascade grants nothing."
+                    "description": "The class that finds the realms a principal belongs to, so a grant on a realm passes down to its members. Left empty, no entitlement is granted that way."
                 },
                 "grantees": {
                     "type": [
@@ -709,7 +709,7 @@
                         "null"
                     ],
                     "title": "Grantees",
-                    "description": "Selects and authorizes records whose access grants are read on behalf of a principal. The resolver trusts returned records, so a host source must exclude member-equivalent seats. Missing in an older published nested config falls back to TeamGranteeSource; explicit null opts out."
+                    "description": "The class that picks which records pass their access grants on to a principal. Every record it returns is trusted, so a custom class must leave out seats that already count as members. Set it to null to turn this off; if the key is missing, team grants are used."
                 },
                 "plan": {
                     "type": [
@@ -717,7 +717,7 @@
                         "null"
                     ],
                     "title": "Plan",
-                    "description": "tutorial-dx 04: where the principal's PLAN lives, read by the default module resolver (Entitlements\\ModuleEntitlementResolver: realm defaults ∪ bundle(plan) ∪ grants)."
+                    "description": "Where a principal's plan is read from. A principal is entitled to the realm defaults, the bundle its plan names, and any extra grants."
                 },
                 "plan_default": {
                     "type": [
@@ -725,7 +725,7 @@
                         "null"
                     ],
                     "title": "Plan default",
-                    "description": "The bundle a principal with no plan composes (null: none)."
+                    "description": "The bundle a principal with no plan is given. Leave it empty to give none."
                 },
                 "grants": {
                     "type": "array",
@@ -733,7 +733,7 @@
                         "type": "string"
                     },
                     "title": "Grants",
-                    "description": "Derived grants: Entitlements\\GrantSource classes, each declaring its keys statically."
+                    "description": "Classes that grant entitlements on top of the plan. Each one lists the entitlements it can grant."
                 }
             },
             "required": [
@@ -867,7 +867,7 @@
                         "null"
                     ],
                     "title": "Connection",
-                    "description": "The connection `personal_access_tokens` lives on. null = the app default, which is the only answer a non-tenanted host can use. A tenanted host whose tokens live on the shared central database sets 'central' here."
+                    "description": "The database connection personal access tokens are stored on. Leave it empty for the app default, which a host without tenants always uses; a host with tenant databases that keeps tokens centrally sets central."
                 },
                 "kinds": {
                     "anyOf": [
@@ -891,7 +891,7 @@
                         "type": "string"
                     },
                     "title": "Decision name sources",
-                    "description": "Contracts\\DecisionNameSource classes whose names join a user's permission snapshot in the widest set a token can be scoped to (Tokens\\WidestTokenScope)."
+                    "description": "Classes whose permission names are added to the widest set of abilities a token may be limited to, beside the user's own permissions."
                 }
             },
             "required": [

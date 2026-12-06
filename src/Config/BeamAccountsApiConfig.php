@@ -19,7 +19,7 @@ class BeamAccountsApiConfig extends Data
         public string $guard,
         #[Title('Driver'), Description('Token driver used to authenticate account API requests.'), ConfigKey]
         public string $driver,
-        #[Title('Provider'), Description('null falls back to the same provider as the web guard.'), ConfigKey]
+        #[Title('Provider'), Description('The user provider API sign-in checks tokens against. Leave it empty to use the same provider as the web guard.'), ConfigKey]
         public mixed $provider,
         #[Title('Scope enforcement'), Description('When enabled, each API token is limited to the intersection of its granted abilities and the effective permissions of the current user.'), ConfigKey]
         public bool $scope_enforcement,

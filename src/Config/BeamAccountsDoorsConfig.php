@@ -14,13 +14,13 @@ use Splicewire\Beam\Config\Attributes\ConfigKey;
 class BeamAccountsDoorsConfig extends Data
 {
     public function __construct(
-        #[Title('Registration'), Description('Undeclared (null): the host\'s own Fortify feature list stands, and the package\'s registration action admits nobody. Declare \'open\' or \'closed\' (ACCOUNT_REGISTRATION) to let the policy set Fortify\'s registration feature.'), ConfigKey(env: 'ACCOUNT_REGISTRATION')]
+        #[Title('Registration'), Description('Whether anyone may sign up: open or closed, which also turns the sign-up page on or off. Leave it unset to keep the host\'s own Fortify settings; the package then lets nobody register through it.'), ConfigKey(env: 'ACCOUNT_REGISTRATION')]
         public ?string $registration,
         #[Title('OAuth'), Description('Controls OAuth account sign-in and account creation.'), ConfigKey]
         public BeamAccountsDoorsOauthConfig $oauth,
         #[Title('Operator'), Description('Allows an operator to create accounts through the operator door.'), ConfigKey]
         public bool $operator,
-        #[Title('Service addresses'), Description('Addresses reserved for the service door (launch 289): a machine identity a host provisions through Door::Service. Every other door refuses them, so no person registers, signs up or is invited as one.'), ConfigKey, ArrayItems('string')]
+        #[Title('Service addresses'), Description('Email addresses kept for the machine accounts this host creates. No person can register, sign up or be invited with one of them.'), ConfigKey, ArrayItems('string')]
         public array $service_addresses,
     ) {
     }
