@@ -46,7 +46,7 @@ it('opens no affordance on a host-supplied model whose capability it cannot know
         ->and($resource->editable)->toBeFalse()
         ->and($resource->deletable)->toBeFalse()
         ->and($resource->showable)->toBeFalse()
-        ->and($resource->isFramed())->toBeFalse();
+        ->and($resource->isPresented())->toBeFalse();
 });
 
 /**
@@ -71,7 +71,7 @@ it('yields to a declaration the host already made, rather than replacing it', fu
 
     // The host's declaration survives intact — label, framing and, critically, its row-level gate.
     expect($resource->label)->toBe('Host Shareables')
-        ->and($resource->isFramed())->toBeTrue()
+        ->and($resource->isPresented())->toBeTrue()
         ->and($resource->scope)->not->toBeNull()
         ->and($resource->readOnly)->toBeFalse();
 });

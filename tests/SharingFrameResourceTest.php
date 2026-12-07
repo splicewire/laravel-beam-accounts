@@ -47,10 +47,10 @@ class SharingFrameResourceTest extends TestCase
         // Use the actual discovered declarations through Frame's existing producer slot. The sharing ledgers
         // (access-grants, view-requests) are UNLABELLED typed resources: herd-frame-convergence ticket 17 removed
         // the `frame` switch, so every readable resource is addressable (has($key) is true) and the read policy
-        // decides who reads it. Being unlabelled, a ledger is still not framed (never in navigation).
+        // decides who reads it. Being unlabelled, a ledger is still not presented (never in navigation).
         foreach (array_keys(self::ledgers()) as $key) {
             $this->assertTrue(app(ParticleResourceRegistryAdapter::class)->has($key));
-            $this->assertFalse(app(ParticleResourceRegistry::class)->hasFramedResource($key));
+            $this->assertFalse(app(ParticleResourceRegistry::class)->hasPresentedResource($key));
             $resource = app(ParticleResourceRegistry::class)->get($key);
             app(CompositeResourceRegistry::class)->register($resource->toResourceDefinition());
             $this->assertTrue(app(ResourceRegistry::class)->has($key));

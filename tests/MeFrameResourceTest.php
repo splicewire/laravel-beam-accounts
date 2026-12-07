@@ -81,9 +81,9 @@ class MeFrameResourceTest extends TestCase
         $this->assertSame(DB::connection()->getPdo(), DB::connection('central')->getPdo());
         // herd-frame-convergence ticket 17 removed ParticleResource's `frame` switch: `me` is readable, so beam's
         // Frame adapter addresses it with no test-side injection, and MePolicy plus the actor scope confine it.
-        // It is unlabelled, so it is still never presented in navigation (hasFramedResource stays false).
+        // It is unlabelled, so it is still never presented in navigation (hasPresentedResource stays false).
         $this->assertTrue(app(ParticleResourceRegistryAdapter::class)->has('me'));
-        $this->assertFalse(app(ParticleResourceRegistry::class)->hasFramedResource('me'));
+        $this->assertFalse(app(ParticleResourceRegistry::class)->hasPresentedResource('me'));
         $this->assertTrue(app(ResourceRegistry::class)->has('me'));
         // `/frame/resources/me` is served by the `beam` member and by no other producer.
         $answering = array_values(array_filter(

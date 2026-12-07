@@ -29,7 +29,7 @@ it('projects read-only capabilities without changing current Frame discovery', f
     $definition = $resource->toResourceDefinition();
 
     expect($resource->readOnly)->toBeTrue()
-        ->and($resource->isFramed())->toBeFalse()
+        ->and($resource->isPresented())->toBeFalse()
         ->and($definition->creatable)->toBeFalse()
         ->and($definition->editable)->toBeFalse()
         ->and($definition->deletable)->toBeFalse()
