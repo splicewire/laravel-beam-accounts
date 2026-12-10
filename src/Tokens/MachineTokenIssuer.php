@@ -107,25 +107,43 @@ class MachineTokenIssuer
     }
 
     /**
-     * The request with its actor as the CREDENTIAL principal (codex cs04 #1). A tenanted host authenticates a central
-     * `User` and then swaps in its in-schema mirror (tower `ResolveTenantUser` → a `TenantUser` sharing the user's key),
-     * so the same identity reaches the issuer in two model shapes. Every rule that compares the actor with a principal
-     * — the same-principal cap's owner, the delegated kind's target-is-actor refusal, a kind's authority check — must see
-     * one shape, so an actor that is not the host's user model (`auth.providers.users.model`) but whose key names a
-     * user of it is replaced by that user. Anything else (a console's null actor, a non-user tokenable) is unchanged.
+     * The CREDENTIAL principal of `$actor` (codex cs04 #1). A tenanted host authenticates a central `User` and then swaps
+     * in its in-schema mirror (tower `ResolveTenantUser` → a `TenantUser` sharing the user's key), so the same identity
+     * reaches a token rule in two model shapes, while every token row's `tokenable` is the central user. Every rule that
+     * compares the actor with a principal — the same-principal cap's owner, the delegated kind's target-is-actor refusal,
+     * a kind's authority check, and token ownership (`TokenPolicy`, `TokenData`'s default scope; credential-scope 11) —
+     * must see one shape, so an actor that is the host's DECLARED mirror (`beam.accounts.tenant_user_model`) is replaced
+     * by the user of the host's user model (`auth.providers.users.model`) its key names. Only the declared mirror class
+     * is the same principal by definition: canonicalizing any other model on a colliding key would grant it the central
+     * user's tokens (codex review of credential-scope 11). Anything else (a console's null actor, a non-user tokenable,
+     * an undeclared model, a mirror with no central row, a host that declares no mirror) is unchanged.
      */
-    private function canonical(TokenIssuance $request): TokenIssuance
+    public function canonicalActor(?Authenticatable $actor): ?Authenticatable
     {
-        $actor = $request->actor;
         $model = config('auth.providers.users.model');
+        // The raw key, not `BeamAccounts::tenantUserModel()`: its unset fallback is the framework Authenticatable, which
+        // nearly every user-shaped model extends.
+        $mirror = config('beam.accounts.tenant_user_model');
 
         if (! $actor instanceof Model || ! is_string($model) || ! is_subclass_of($model, Model::class) || $actor instanceof $model) {
-            return $request;
+            return $actor;
+        }
+
+        if (! is_string($mirror) || $mirror === '' || ! $actor instanceof $mirror) {
+            return $actor;
         }
 
         $central = $model::query()->find($actor->getAuthIdentifier());
 
-        if (! $central instanceof Authenticatable) {
+        return $central instanceof Authenticatable ? $central : $actor;
+    }
+
+    /** The request with its actor as the credential principal ({@see canonicalActor()}). */
+    private function canonical(TokenIssuance $request): TokenIssuance
+    {
+        $central = $this->canonicalActor($request->actor);
+
+        if ($central === $request->actor) {
             return $request;
         }
 
@@ -266,7 +284,7 @@ class MachineTokenIssuer
             return;
         }
 
-        $actor = $this->canonical(new TokenIssuance(actor: $actor, name: ''))->actor;
+        $actor = $this->canonicalActor($actor);
 
         foreach ($tokens as $token) {
             $this->refuseBeyondActingToken($token, $actor, $scope);
@@ -287,7 +305,7 @@ class MachineTokenIssuer
             return true;
         }
 
-        return $this->beyondActingToken($token, $this->canonical(new TokenIssuance(actor: $actor, name: ''))->actor, $scope) === null;
+        return $this->beyondActingToken($token, $this->canonicalActor($actor), $scope) === null;
     }
 
     /**

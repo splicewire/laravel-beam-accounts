@@ -431,3 +431,96 @@ it('holds the token policy (the Frame revoke) to the acting token\'s authority, 
     app()->forgetInstance(CredentialScope::class);
     expect(Illuminate\Support\Facades\Gate::forUser($this->user)->allows('delete', $star))->toBeTrue();
 });
+
+// ── the credential principal, when the actor arrives as its tenant mirror (credential-scope 11) ─────────────────────
+
+/** A tenant-side mirror of a central user: another model class over the same key (tower's `TenantUser` shape). */
+class Cs11MirrorUser extends Illuminate\Foundation\Auth\User
+{
+    protected $table = 'users';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected $guarded = [];
+
+    public function getMorphClass()
+    {
+        return 'tenant_user';
+    }
+}
+
+it('answers the token policy and the row scope by the central principal when the actor is its tenant mirror', function () {
+    // tower's ResolveTenantUser swaps the authenticated central user for its mirror; every token row's tokenable stays
+    // the central user. Measured before this ticket: the policy refused the mirror's own narrower token (and every one).
+    config(['auth.providers.users.model' => Cs08TokenUser::class, 'beam.accounts.tenant_user_model' => Cs11MirrorUser::class]);
+    $model = Splicewire\Beam\Accounts\Facades\BeamAccounts::tokenModel();
+    $derived = app(Rushing\PermissionCascade\Authorization\CredentialScopeGate::class)->derivedNames('delete', $model);
+    [$bearer] = cs08Token($this->user, 'acting', [...cs08AllNames(), ...$derived, 'entity.view']);
+    $star = $model::findOrFail(cs08Token($this->user, 'star', ['*'])[1]->getKey());
+    $narrow = $model::findOrFail(cs08Token($this->user, 'narrow', ['entity.view'])[1]->getKey());
+    $other = Cs08TokenUser::create(['name' => 'Bo', 'email' => 'bo-cs11@example.test', 'password' => 'x']);
+    $theirs = $model::findOrFail(cs08Token($other, 'theirs', ['entity.view'])[1]->getKey());
+    $mirror = Cs11MirrorUser::query()->findOrFail($this->user->getKey());
+    expect($mirror->getMorphClass())->not->toBe($narrow->tokenable_type);
+
+    $this->app->instance('request', Illuminate\Http\Request::create('/', 'DELETE', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$bearer]));
+    test()->actingAs($mirror);
+    $gate = Illuminate\Support\Facades\Gate::forUser($mirror);
+
+    expect($gate->allows('delete', $narrow))->toBeTrue()
+        ->and($gate->inspect('delete', $star)->code())->toBe('token_beyond_acting_token')
+        ->and($gate->allows('delete', $theirs))->toBeFalse()
+        ->and(Splicewire\Beam\Accounts\Data\TokenData::scope($model::query())->pluck('name')->sort()->values()->all())
+        ->toBe(['acting', 'narrow', 'star']);
+});
+
+/** Another authenticatable model over the same table and key that the host has NOT declared its mirror. */
+class Cs11StrangerUser extends Illuminate\Foundation\Auth\User
+{
+    protected $table = 'users';
+
+    protected $keyType = 'string';
+
+    public $incrementing = false;
+
+    protected $guarded = [];
+
+    public function getMorphClass()
+    {
+        return 'stranger_user';
+    }
+}
+
+it('grants nothing to an undeclared authenticatable whose key collides with a central user\'s', function () {
+    // Only the host's declared mirror (beam.accounts.tenant_user_model) is the central principal; any other model on a
+    // colliding key stays itself, owns none of the central user's tokens and lists none of them (codex review, cs11).
+    config(['auth.providers.users.model' => Cs08TokenUser::class, 'beam.accounts.tenant_user_model' => Cs11MirrorUser::class]);
+    $model = Splicewire\Beam\Accounts\Facades\BeamAccounts::tokenModel();
+    $narrow = $model::findOrFail(cs08Token($this->user, 'narrow', ['entity.view'])[1]->getKey());
+    $stranger = Cs11StrangerUser::query()->findOrFail($this->user->getKey());
+
+    $this->app->instance('request', Illuminate\Http\Request::create('/', 'DELETE'));
+    test()->actingAs($stranger);
+
+    expect(Illuminate\Support\Facades\Gate::forUser($stranger)->allows('delete', $narrow))->toBeFalse()
+        ->and(Splicewire\Beam\Accounts\Data\TokenData::scope($model::query())->count())->toBe(0)
+        ->and(app(Splicewire\Beam\Accounts\Tokens\MachineTokenIssuer::class)->canonicalActor($stranger))->toBe($stranger);
+});
+
+it('leaves the configured user, an orphan mirror and every actor of a host declaring no mirror unchanged', function () {
+    config(['auth.providers.users.model' => Cs08TokenUser::class, 'beam.accounts.tenant_user_model' => Cs11MirrorUser::class]);
+    $issuer = app(Splicewire\Beam\Accounts\Tokens\MachineTokenIssuer::class);
+    $user = Cs08TokenUser::query()->findOrFail($this->user->getKey());
+    $mirror = Cs11MirrorUser::query()->findOrFail($this->user->getKey());
+    $orphan = (new Cs11MirrorUser)->forceFill(['id' => (string) Illuminate\Support\Str::uuid()]);
+
+    expect($issuer->canonicalActor($user))->toBe($user)
+        ->and($issuer->canonicalActor($orphan))->toBe($orphan)
+        ->and($issuer->canonicalActor(null))->toBeNull()
+        ->and($issuer->canonicalActor($mirror))->toBeInstanceOf(Cs08TokenUser::class);
+
+    config(['beam.accounts.tenant_user_model' => null]);
+    expect($issuer->canonicalActor($mirror))->toBe($mirror);
+});

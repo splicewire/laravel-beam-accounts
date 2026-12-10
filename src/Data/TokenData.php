@@ -12,6 +12,7 @@ use Schemastud\Frame\Attributes\NotInList;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 use Splicewire\Beam\Accounts\Particle\Backing\ConfiguredTokenBacking;
 use Splicewire\Beam\Accounts\QueryBuilders\TokensQuery;
+use Splicewire\Beam\Accounts\Tokens\MachineTokenIssuer;
 use Splicewire\Beam\Data\BeamData;
 use Splicewire\Beam\Particle\Attributes\ParticleResource;
 
@@ -105,7 +106,7 @@ class TokenData extends BeamData
 
         $query = is_callable($seam)
             ? $seam($query, Auth::user())
-            : TokensQuery::scopeToOwner($query, Auth::user());
+            : TokensQuery::scopeToOwner($query, app(MachineTokenIssuer::class)->canonicalActor(Auth::user()));
 
         // UX-10 (IA-7): `connector:<label>` tokens are managed on the Connected sites hub, not the plain
         // token list, so they are filtered OUT here by name prefix. Host-safe: every other token still

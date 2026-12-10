@@ -22,7 +22,9 @@ use Splicewire\Beam\Accounts\Tokens\MachineTokenIssuer;
  *
  * `view`/`update`/`delete` are answered by {@see TokensQuery::isOwnedBy()} and nothing else —
  * deliberately the SAME predicate the resource's row scope ({@see TokensQuery::scopeToOwner()})
- * applies, so the gate and the scope cannot answer differently. `viewAny` and `create` have no row
+ * applies, so the gate and the scope cannot answer differently. Both are asked of the credential
+ * principal ({@see MachineTokenIssuer::canonicalActor()}), so a tenanted host's mirror actor owns
+ * its central user's tokens (credential-scope 11). `viewAny` and `create` have no row
  * to ask about and are answered for any authenticated principal.
  *
  * ## Why NOT `#[UseCascadePolicy]`, and why not a `BaseModelPolicy` subclass
@@ -167,6 +169,8 @@ class TokenPolicy
             return $user !== null;
         }
 
-        return TokensQuery::isOwnedBy($token, $user);
+        // The credential principal, not the request's model shape: a tenanted host's mirror actor owns its central
+        // user's tokens, as the row scope and the issuer's own rules read it (credential-scope 11).
+        return TokensQuery::isOwnedBy($token, app(MachineTokenIssuer::class)->canonicalActor($user));
     }
 }

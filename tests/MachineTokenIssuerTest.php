@@ -395,7 +395,7 @@ it('applies every delegated rule to an operation kind: issuance ability, enforce
 // ── one principal in either representation (codex cs04 #1) ─────────────────────────────────
 
 it('refuses a delegated kind whose target is the actor\'s central user when the actor arrives as its tenant mirror', function () {
-    config(['beam.accounts.tokens.kinds.cs04-central' => Cs04CentralKind::class]);
+    config(['beam.accounts.tokens.kinds.cs04-central' => Cs04CentralKind::class, 'beam.accounts.tenant_user_model' => Cs04MirrorUser::class]);
     cs03ActingScope(['cs04-central:issue']);
     $mirror = Cs04MirrorUser::query()->findOrFail($this->owner->getKey());
 
@@ -407,6 +407,7 @@ it('refuses a delegated kind whose target is the actor\'s central user when the 
 
 it('owns a personal token by the central user and caps it at the acting scope when the actor is a mirror', function () {
     cs03ActingScope(['cs03.read']);
+    config(['beam.accounts.tenant_user_model' => Cs04MirrorUser::class]);
     $mirror = Cs04MirrorUser::query()->findOrFail($this->owner->getKey());
 
     expect(cs03RefusalCode(fn () => $this->issuer->issue('personal-access-token', cs03Pat($mirror, ['cs03.write']))))
