@@ -46,14 +46,16 @@ return new class extends Migration
         });
     }
 
+    /**
+     * Deliberately a no-op: the column outlives a rollback. up() no-ops on a `last_four` the host
+     * already has (the column guard above), and nothing persisted can tell that run from one that
+     * added it, so a drop here could delete a column this migration never created. Leaving it is
+     * safe: it is additive and nullable, every reader takes a row with or without it, and a
+     * re-migrate after the rollback is the column guard's no-op. The PAT create stub's down() makes
+     * the same choice for the same reason.
+     */
     public function down(): void
     {
-        if (! Schema::hasTable('personal_access_tokens') || ! Schema::hasColumn('personal_access_tokens', 'last_four')) {
-            return;
-        }
-
-        Schema::table('personal_access_tokens', function (Blueprint $table) {
-            $table->dropColumn('last_four');
-        });
+        // no-op — see the docblock above.
     }
 };
