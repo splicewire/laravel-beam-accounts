@@ -103,9 +103,37 @@ it('adds a nullable last_four to an existing token table and backfills nothing',
         ->and($column['nullable'])->toBeTrue()
         ->and(DB::table('personal_access_tokens')->where('name', 'legacy')->value('last_four'))->toBeNull();
 
+    // down() is a no-op (F4): up() may have no-opped on a column a host added by hand, and nothing
+    // persisted can tell the two apart, so a rollback never drops it. The column outlives it.
     lastFourMigration()->down();
 
-    expect(Schema::hasColumn('personal_access_tokens', 'last_four'))->toBeFalse();
+    expect(Schema::hasColumn('personal_access_tokens', 'last_four'))->toBeTrue();
+
+    // ...and the re-migrate after that rollback is the column guard's no-op, not a duplicate column.
+    lastFourMigration()->up();
+
+    expect(Schema::hasColumn('personal_access_tokens', 'last_four'))->toBeTrue();
+});
+
+it('leaves a last_four the host added by hand alone, on up() and on down()', function () {
+    createPreLastFourTokensTable();
+    Schema::table('personal_access_tokens', function (Blueprint $table): void {
+        $table->string('last_four', 8)->nullable();
+    });
+    DB::table('personal_access_tokens')->insert([
+        'tokenable_type' => 'user', 'tokenable_id' => (string) Str::uuid(), 'name' => 'hand',
+        'token' => hash('sha256', 'hand'), 'abilities' => '["*"]', 'last_four' => 'abcd',
+    ]);
+
+    lastFourMigration()->up();
+
+    expect(DB::table('personal_access_tokens')->where('name', 'hand')->value('last_four'))->toBe('abcd');
+
+    // The rollback of a migration whose up() did nothing must not delete the host's column.
+    lastFourMigration()->down();
+
+    expect(Schema::hasColumn('personal_access_tokens', 'last_four'))->toBeTrue()
+        ->and(DB::table('personal_access_tokens')->where('name', 'hand')->value('last_four'))->toBe('abcd');
 });
 
 it('does not fatal on a host that has no token table at all', function () {
