@@ -60,6 +60,9 @@ class MeFrameResourceTest extends TestCase
             $table->rememberToken();
             $table->timestamps();
         });
+        // Scope enforcement is on by default (credential-scope 06): a request carrying a bearer looks it up in
+        // Sanctum's table, so this harness has the table every host running the package's migrations has.
+        $this->createPersonalAccessTokensSchema();
 
         Route::middleware(['web', 'auth'])->get('/identity', [MeController::class, 'show']);
     }
