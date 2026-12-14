@@ -7,6 +7,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Laravel\Sanctum\PersonalAccessToken;
 use Laravel\Sanctum\Sanctum;
 use Rushing\PermissionCascade\Contracts\CredentialScopeResolver;
+use Rushing\PermissionCascade\Support\NullCredentialScopeResolver;
 use Splicewire\Beam\Accounts\Auth\AuthTokenFactory;
 use Splicewire\Beam\Accounts\Authorization\TokenAbilitiesScopeResolver;
 use Splicewire\Beam\Accounts\BeamAccountsServiceProvider;
@@ -17,13 +18,19 @@ use Splicewire\Beam\Accounts\Tests\Fixtures\User;
  * Fleet ADR 0006 C5, the request side (credential-scope 02): enforcement off no longer means "unscoped". With
  * `beam.accounts.api.scope_enforcement` off, a bearer whose token carries an ability list other than `*` authenticates
  * nobody, so it gains nothing; a login (`*`) token and a session are unchanged. With enforcement on, the same token
- * authenticates and its scope narrows every Gate decision. The default stays off in this package (ticket 06 flips it).
+ * authenticates and its scope narrows every Gate decision. The default is on in this package (ticket 06), so each test
+ * here starts with enforcement set off explicitly; a test that needs it on turns it on.
  */
 
 beforeEach(function () {
     $this->app->register(Laravel\Sanctum\SanctumServiceProvider::class);
     $this->createPersonalAccessTokensSchema();
     Sanctum::$accessTokenAuthenticationCallback = null;
+    $this->bootedEnforcement = config('beam.accounts.api.scope_enforcement');
+    config(['beam.accounts.api.scope_enforcement' => false]);
+    // The package booted with the default (on) and bound the token resolver; a host booting with enforcement off keeps
+    // the cascade's own unscoped default instead.
+    app()->singleton(CredentialScopeResolver::class, fn () => new NullCredentialScopeResolver);
     bootEnforcement();
 
     Gate::define('entity.view', fn ($user = null) => $user !== null);
@@ -61,8 +68,9 @@ function enforcementUser(): EnforcementTokenUser
     return EnforcementTokenUser::create(['name' => 'Ada', 'email' => 'ada-cs02@example.test', 'password' => 'x']);
 }
 
-it('defaults scope enforcement off', function () {
-    expect(config('beam.accounts.api.scope_enforcement'))->toBeFalse();
+it('defaults scope enforcement on', function () {
+    // As the package booted it, before beforeEach set it off for this file's tests.
+    expect($this->bootedEnforcement)->toBeTrue();
 });
 
 it('refuses a scoped token while enforcement is off: it authenticates nobody and gains nothing', function () {

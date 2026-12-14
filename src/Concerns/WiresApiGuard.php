@@ -55,7 +55,7 @@ trait WiresApiGuard
      * {@see TokenAbilitiesScopeResolver::refuseScopedTokensWhileUnenforced()} makes Sanctum reject a
      * bearer whose abilities are not `*`, so turning enforcement off cannot widen an existing scoped
      * token, a restored or imported row included. A session and a `*` token are unchanged. The default
-     * stays off here; flipping it is credential-scope 06's, after every host's consumer proof.
+     * is on (credential-scope 06, after every host's consumer proof); a host that publishes `false` gets this refusal.
      *
      * This binds the *scope source* only; the cascade owns the narrowing rule and takes no
      * Sanctum dependency. Bound in boot (after the cascade's register-time default) so this

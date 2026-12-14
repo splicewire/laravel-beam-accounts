@@ -269,8 +269,9 @@ return [
         // trust boundary — a scoped token is still not safe to hand to an untrusted party.
         // Off also stops the machine-token issuer: no token of any kind is minted (the Tokens page,
         // mint-key, a satellite's engine key, every delegated kind): `token_issuer_enforcement_off`.
-        // Default-off until every host's consumer proof (credential-scope 06 flips it).
-        'scope_enforcement' => false,
+        // Default on since credential-scope 06, after every host's consumer proof. A host that publishes
+        // `false` refuses scoped bearers and mints nothing.
+        'scope_enforcement' => true,
     ],
 
     // The per-host KEY-MANAGEMENT seam. beam operates separately from splicewire, so a
