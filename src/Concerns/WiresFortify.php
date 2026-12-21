@@ -5,8 +5,8 @@ namespace Splicewire\Beam\Accounts\Concerns;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter;
 use Rushing\Popcorn\Concerns\Chained;
 use Splicewire\Beam\Accounts\BeamAccountsServiceProvider;
 use Splicewire\Beam\Accounts\Doors\AccountDoors;
@@ -93,11 +93,10 @@ trait WiresFortify
         Fortify::createUsersUsing(CreateNewUser::class);
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
 
-        RateLimiter::for('login', function (Request $request) {
-            $key = Str::transliterate(Str::lower($request->input(Fortify::username()).'|'.$request->ip()));
-
-            return Limit::perMinute(5)->by($key);
-        });
+        // Keyed by the account the request resolves to (Fortify's own key, advisory PKSA-z1cq-bhzt-f8td), so spellings
+        // the database collation folds together share one bucket; an unknown username falls back to username|ip.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)
+            ->by(app(LoginRateLimiter::class)->throttleKeyFor($request)));
 
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(5)->by($request->session()->get('login.id')));
     }
