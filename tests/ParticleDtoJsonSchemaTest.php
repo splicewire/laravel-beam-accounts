@@ -37,7 +37,7 @@ class ParticleDtoJsonSchemaTest extends TestCase
     {
         $this->assertInstanceOf(
             ProvidesJsonSchema::class,
-            $this->getMockBuilder(UserData::class)->disableOriginalConstructor()->getMock(),
+            $this->createStub(UserData::class),
         );
 
         $this->assertTrue(is_subclass_of(UserData::class, BeamData::class));
