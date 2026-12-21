@@ -1,10 +1,10 @@
 <?php
 
-use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Splicewire\Beam\Accounts\Tests\Fixtures\CollationIgnoringUserProvider;
 use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 
 /*
@@ -14,20 +14,9 @@ use Splicewire\Beam\Accounts\Tests\Fixtures\User;
  * (routes/api-v1-auth.php), so raising Fortify alone does not repair it: the limiter must key by the resolved account,
  * through Fortify's LoginRateLimiter::throttleKeyFor, so that every spelling of one account shares one bucket.
  *
- * The suite's SQLite database compares bytes, so the provider below stands in for such a collation: it gives U+200B
- * (zero width space) no weight, as a Unicode collation does.
+ * The suite's SQLite database compares bytes, so CollationIgnoringUserProvider stands in for such a collation. The
+ * macro's fallback limiter (bootstrap_fortify off) has its own regression, FallbackLoginThrottleKeyTest.
  */
-
-class CollationIgnoringUserProvider extends EloquentUserProvider
-{
-    public function retrieveByCredentials(array $credentials)
-    {
-        return parent::retrieveByCredentials(array_map(
-            fn (mixed $value): mixed => is_string($value) ? str_replace("\u{200B}", '', $value) : $value,
-            $credentials,
-        ));
-    }
-}
 
 beforeEach(function () {
     Auth::provider('collation-ignoring', fn ($app, array $config) => new CollationIgnoringUserProvider($app['hash'], $config['model']));
@@ -59,7 +48,9 @@ it('keeps unknown addresses in their own buckets', function () {
         ->not->toBe($limiter(throttledLoginRequest('ada@example.test'))->key);
 });
 
-it('throttles the token login route by account, whichever spelling arrives', function () {
+// Throttle enforcement: the sixth request, in the other spelling, is refused by `throttle:login` before the controller
+// resolves its input. It does not show that the variant would have reached Auth::attempt.
+it('enforces the account bucket on the token login route before the controller runs', function () {
     Route::prefix('api/v1')->name('api.v1.')->middleware(['api'])->group(fn () => Route::splicewireAccountsAuthV1());
     Route::getRoutes()->refreshNameLookups();
 

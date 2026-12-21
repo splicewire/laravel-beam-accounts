@@ -3,9 +3,12 @@
 namespace Splicewire\Beam\Accounts\Concerns;
 
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Rushing\Popcorn\Concerns\Chained;
 use Splicewire\Beam\Accounts\BeamAccountsServiceProvider;
 use Splicewire\Beam\Accounts\Routing\AccountsRoutes;
@@ -94,13 +97,33 @@ trait WiresRouteMacro
             require dirname(__DIR__, 2).'/routes/'.$file;
         };
 
-        Route::macro('splicewireAccountsAuthV1', function () use ($requireApiV1Routes) {
+        // The fallback login limiter's account bucket, keyed as Fortify's LoginRateLimiter keys it (advisory
+        // PKSA-z1cq-bhzt-f8td): by the account the token login's Auth::attempt would reach (default guard, `email`), so
+        // spellings the database collation folds together share one bucket. An unknown address keeps email|ip.
+        $loginAccountKey = function (Request $request): string {
+            $email = $request->input('email');
+            $guard = Auth::guard();
+            $provider = method_exists($guard, 'getProvider') ? $guard->getProvider() : null;
+            $user = null;
+            if (is_string($email) && $email !== '' && $provider !== null) {
+                try {
+                    $user = $provider->retrieveByCredentials(['email' => $email]);
+                } catch (QueryException) {
+                    $user = null;
+                }
+            }
+
+            return $user !== null
+                ? 'user:'.$user->getAuthIdentifier().'|'.$request->ip()
+                : 'email:'.Str::transliterate(Str::lower(is_string($email) ? $email : '')).'|'.$request->ip();
+        };
+
+        Route::macro('splicewireAccountsAuthV1', function () use ($requireApiV1Routes, $loginAccountKey) {
             // The guest routes carry their own per-route throttles (each verb's brute-force ceiling is part of its
             // contract). A host defines those limiters; a host that has not gets these defaults, never overriding its own.
             $defaults = [
                 'login' => fn (Request $request) => [
-                    Limit::perMinute((int) config('auth.login_throttle.email_ip', 5))
-                        ->by('email:'.strtolower((string) $request->input('email')).'|'.$request->ip()),
+                    Limit::perMinute((int) config('auth.login_throttle.email_ip', 5))->by($loginAccountKey($request)),
                     Limit::perMinute((int) config('auth.login_throttle.ip', 20))->by('login-ip:'.$request->ip()),
                 ],
                 'password-reset' => fn (Request $request) => Limit::perMinute((int) config('auth.password_reset_throttle', 6))
