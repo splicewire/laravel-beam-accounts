@@ -75,7 +75,7 @@ class CreateNewUser implements CreatesNewUsers
         $userModel = BeamAccounts::userModel();
         $connection = (new $userModel)->getConnection();
 
-        return $connection->transaction(function () use ($input, $members, $requirements, $behavior): Authenticatable {
+        return $connection->transaction(function () use ($input, $members, $behavior): Authenticatable {
             $user = $this->createUser($input);
             $this->afterCreating($user, $input);
 

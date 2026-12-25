@@ -19,6 +19,5 @@ class BeamAccountsTeamsConfig extends Data
         public string|bool|null $model,
         #[Title('Pages'), Description('Enables the package-provided team pages and invitation acceptance page.'), ConfigKey(env: 'BEAM_ACCOUNTS_TEAM_PAGES')]
         public bool $pages,
-    ) {
-    }
+    ) {}
 }

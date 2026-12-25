@@ -5,12 +5,12 @@ namespace Splicewire\Beam\Accounts\Actions;
 use Illuminate\Support\Facades\Route;
 use Spatie\LaravelData\Optional;
 use Splicewire\Beam\Accounts\Data\Pages\AgreementPromptData;
-use Splicewire\Beam\Agreements\Http\LegalPagesController;
 use Splicewire\Beam\Agreements\Data\OutstandingRequirementData;
+use Splicewire\Beam\Agreements\Http\LegalPagesController;
 use Splicewire\Beam\Agreements\Registry\AgreementRegistry;
-use Splicewire\Beam\Agreements\Requirements\AgreementLedger;
 use Splicewire\Beam\Agreements\RequirementAdmission;
 use Splicewire\Beam\Agreements\RequirementDeclarations;
+use Splicewire\Beam\Agreements\Requirements\AgreementLedger;
 
 /** Build optional account-form props from the host's declared Requirements and the current Agreements. */
 final class AgreementPageProps

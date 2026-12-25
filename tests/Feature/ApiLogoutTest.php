@@ -3,10 +3,10 @@
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\HasApiTokens;
 use Splicewire\Beam\Accounts\Auth\AuthTokenFactory;
 use Splicewire\Beam\Accounts\Enums\TokenProvenance;
 use Splicewire\Beam\Accounts\Http\Controllers\Api\V1\LogoutController;
-use Laravel\Sanctum\HasApiTokens;
 use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 
 /*
@@ -18,7 +18,7 @@ use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 beforeEach(function () {
     $this->withoutMiddleware(ValidateCsrfToken::class);
     // The package's test app loads no Sanctum provider; a host's does. Register it so `auth:sanctum` exists here too.
-    $this->app->register(\Laravel\Sanctum\SanctumServiceProvider::class);
+    $this->app->register(Laravel\Sanctum\SanctumServiceProvider::class);
     $this->createPersonalAccessTokensSchema();
 
     Route::middleware('auth:sanctum')->post('/api/v1/logout', [LogoutController::class, 'logout']);

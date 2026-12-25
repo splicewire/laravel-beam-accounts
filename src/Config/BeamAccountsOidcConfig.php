@@ -19,6 +19,5 @@ class BeamAccountsOidcConfig extends Data
         public string $issuer,
         #[Title('Signing key path'), Description('Where the RSA key pair that signs tokens is kept on disk. The host generates it; keep it outside the web root and out of version control.'), ConfigKey(env: 'ACCOUNT_OIDC_SIGNING_KEY_PATH')]
         public string $signing_key_path,
-    ) {
-    }
+    ) {}
 }

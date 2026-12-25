@@ -1,18 +1,18 @@
 <?php
 
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Database\Schema\Blueprint;
 use Splicewire\Beam\Accounts\Actions\AgreementPageProps;
 use Splicewire\Beam\Agreements\Data\OutstandingRequirementData;
 use Splicewire\Beam\Agreements\Registry\AgreementDefinition;
 use Splicewire\Beam\Agreements\Registry\AgreementKindRegistry;
 use Splicewire\Beam\Agreements\Registry\AgreementRegistry;
 use Splicewire\Beam\Agreements\Registry\RecordSource;
-use Splicewire\Beam\Agreements\Requirements\AgreementLedger;
 use Splicewire\Beam\Agreements\RequirementAdmission;
 use Splicewire\Beam\Agreements\RequirementDeclarations;
 use Splicewire\Beam\Agreements\RequirementResolver;
+use Splicewire\Beam\Agreements\Requirements\AgreementLedger;
 use Splicewire\Beam\Agreements\Requires;
 
 it('omits agreement props when the seam read route or declarations are absent', function (): void {
@@ -68,7 +68,7 @@ it('embeds the exact current guest version without requiring the public legal ro
     app()->instance(AgreementRegistry::class, $registry);
     $registry->register(new AgreementDefinition('terms', 'contract', 'Terms of Service', new RecordSource(fn (): string => 'The exact frozen terms.')));
 
-    $version = app(\Rushing\Agreements\Ledger::class)->freeze(
+    $version = app(Rushing\Agreements\Ledger::class)->freeze(
         $registry->get('terms'),
         '2026-11',
         now()->subDay(),

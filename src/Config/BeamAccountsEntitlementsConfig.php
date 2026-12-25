@@ -2,10 +2,10 @@
 
 namespace Splicewire\Beam\Accounts\Config;
 
-use Schemastud\DataSchemas\Attributes\Description;
-use Schemastud\DataSchemas\Attributes\Title;
 use Schemastud\DataSchemas\Attributes\ArrayItems;
+use Schemastud\DataSchemas\Attributes\Description;
 use Schemastud\DataSchemas\Attributes\MapValues;
+use Schemastud\DataSchemas\Attributes\Title;
 use Spatie\LaravelData\Data;
 use Splicewire\Beam\Config\Attributes\ConfigKey;
 use Splicewire\Beam\Enums\ConfigTier;
@@ -29,6 +29,5 @@ class BeamAccountsEntitlementsConfig extends Data
         public mixed $plan_default,
         #[Title('Grants'), Description('Classes that grant entitlements on top of the plan. Each one lists the entitlements it can grant.'), ConfigKey, ArrayItems('string')]
         public array $grants,
-    ) {
-    }
+    ) {}
 }

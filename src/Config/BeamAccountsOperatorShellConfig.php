@@ -21,6 +21,5 @@ class BeamAccountsOperatorShellConfig extends Data
         public array $areas,
         #[Title('Developer note'), Description('Shows the developer note at the bottom of the operator home page.'), ConfigKey]
         public bool $developer_note,
-    ) {
-    }
+    ) {}
 }

@@ -2,9 +2,9 @@
 
 namespace Splicewire\Beam\Accounts\Config;
 
+use Schemastud\DataSchemas\Attributes\ArrayItems;
 use Schemastud\DataSchemas\Attributes\Description;
 use Schemastud\DataSchemas\Attributes\Title;
-use Schemastud\DataSchemas\Attributes\ArrayItems;
 use Spatie\LaravelData\Data;
 use Splicewire\Beam\Config\Attributes\ConfigKey;
 
@@ -22,6 +22,5 @@ class BeamAccountsDoorsConfig extends Data
         public bool $operator,
         #[Title('Service addresses'), Description('Email addresses kept for the machine accounts this host creates. No person can register, sign up or be invited with one of them.'), ConfigKey, ArrayItems('string')]
         public array $service_addresses,
-    ) {
-    }
+    ) {}
 }

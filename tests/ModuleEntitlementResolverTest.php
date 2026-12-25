@@ -58,13 +58,19 @@ class ModuleEntitlementResolverTest extends TestCase
     {
         config(['beam.accounts.entitlements.plan' => 'plan_tier']);
 
-        $this->assertSame(['calculators.basic', 'calculators.profit'], $this->resolve(new class { public $plan_tier = 'pro'; }));
+        $this->assertSame(['calculators.basic', 'calculators.profit'], $this->resolve(new class
+        {
+            public $plan_tier = 'pro';
+        }));
     }
 
     public function test_an_empty_stored_plan_falls_back_to_plan_default_and_without_one_composes_no_bundle(): void
     {
         config(['beam.accounts.entitlements.plan' => 'plan_tier']);
-        $none = new class { public $plan_tier = null; };
+        $none = new class
+        {
+            public $plan_tier = null;
+        };
 
         $this->assertSame([], $this->resolve($none));
 
@@ -76,7 +82,10 @@ class ModuleEntitlementResolverTest extends TestCase
     {
         config(['beam.accounts.entitlements.plan' => TeamPlanSource::class]);
 
-        $this->assertSame(['calculators.basic', 'calculators.profit'], $this->resolve(new class { public $team = 'paid'; }));
+        $this->assertSame(['calculators.basic', 'calculators.profit'], $this->resolve(new class
+        {
+            public $team = 'paid';
+        }));
     }
 
     public function test_a_class_that_is_not_a_plan_source_is_refused_not_read_as_a_path(): void
@@ -92,8 +101,14 @@ class ModuleEntitlementResolverTest extends TestCase
     {
         config(['beam.accounts.entitlements.grants' => [OperatorBilling::class]]);
 
-        $this->assertSame(['billing.manage'], $this->resolve(new class { public $operator = true; }));
-        $this->assertSame([], $this->resolve(new class { public $operator = false; }));
+        $this->assertSame(['billing.manage'], $this->resolve(new class
+        {
+            public $operator = true;
+        }));
+        $this->assertSame([], $this->resolve(new class
+        {
+            public $operator = false;
+        }));
     }
 
     public function test_a_grant_source_that_grants_an_undeclared_key_is_refused(): void

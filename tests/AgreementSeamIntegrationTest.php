@@ -12,8 +12,8 @@ use Splicewire\Beam\Accounts\Fortify\CreateNewUser;
 use Splicewire\Beam\Accounts\Models\Invitation;
 use Splicewire\Beam\Accounts\Models\Membership;
 use Splicewire\Beam\Accounts\Models\Team;
-use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 use Splicewire\Beam\Accounts\Teams\TeamProvisioner;
+use Splicewire\Beam\Accounts\Tests\Fixtures\User;
 use Splicewire\Beam\Agreements\AccountAssentRecorder;
 use Splicewire\Beam\Agreements\AssentRecorder;
 use Splicewire\Beam\Agreements\BeamAgreementsServiceProvider;
@@ -208,15 +208,30 @@ final class AgreementSeamIntegrationTest extends TestCase
 
         app()->instance(TenancyContext::class, new class implements TenancyContext
         {
-            public function isMultiTenant(): bool { return true; }
+            public function isMultiTenant(): bool
+            {
+                return true;
+            }
 
-            public function isActive(): bool { return true; }
+            public function isActive(): bool
+            {
+                return true;
+            }
 
-            public function currentTenant(): ?object { return (object) ['id' => 'tenant-1']; }
+            public function currentTenant(): ?object
+            {
+                return (object) ['id' => 'tenant-1'];
+            }
 
-            public function currentTenantId(): int|string|null { return 'tenant-1'; }
+            public function currentTenantId(): int|string|null
+            {
+                return 'tenant-1';
+            }
 
-            public function centralConnection(): ?string { return 'central'; }
+            public function centralConnection(): ?string
+            {
+                return 'central';
+            }
         });
 
         $version = AgreementLedger::ledger()->freeze(app(AgreementRegistry::class)->get('terms'), 'v1', now()->subDay(), true);

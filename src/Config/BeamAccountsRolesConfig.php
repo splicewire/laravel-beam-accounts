@@ -22,6 +22,5 @@ class BeamAccountsRolesConfig extends Data
         /** @var array<string, array<string, list<string>>> */
         #[Title('Grants'), Description('Explicit permissions for roles on models whose policies require grants by name; map role names to model classes and their ability lists. Each ability list may be empty.'), ConfigKey, MapValues]
         public array $grants,
-    ) {
-    }
+    ) {}
 }

@@ -2,9 +2,9 @@
 
 namespace Splicewire\Beam\Accounts\Config;
 
+use Schemastud\DataSchemas\Attributes\ArrayItems;
 use Schemastud\DataSchemas\Attributes\Description;
 use Schemastud\DataSchemas\Attributes\Title;
-use Schemastud\DataSchemas\Attributes\ArrayItems;
 use Spatie\LaravelData\Data;
 use Splicewire\Beam\Config\Attributes\ConfigKey;
 
@@ -22,6 +22,5 @@ class BeamAccountsDoorsOauthConfig extends Data
         public array $domains,
         #[Title('Sign in'), Description('The page a refused or failed OAuth sign-in sends the visitor back to, with the error in the link. Leave it empty to use the login page.'), ConfigKey]
         public mixed $sign_in,
-    ) {
-    }
+    ) {}
 }

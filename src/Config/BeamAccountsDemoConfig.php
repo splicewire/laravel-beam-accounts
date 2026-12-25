@@ -27,6 +27,5 @@ class BeamAccountsDemoConfig extends Data
         public string $password,
         #[Title('Email domain'), Description('Email domain used for demo accounts created by the demo seeder.'), ConfigKey(env: 'ACCOUNT_DEMO_EMAIL_DOMAIN')]
         public string $email_domain,
-    ) {
-    }
+    ) {}
 }

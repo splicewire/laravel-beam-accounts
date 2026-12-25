@@ -17,6 +17,5 @@ class BeamAccountsKeysConfig extends Data
         public bool|string $enabled,
         #[Title('Table'), Description('Database table used for personal access tokens.'), ConfigKey]
         public string $table,
-    ) {
-    }
+    ) {}
 }

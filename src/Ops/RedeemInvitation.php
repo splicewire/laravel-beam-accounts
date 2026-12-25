@@ -130,5 +130,4 @@ class RedeemInvitation
 
         throw \Splicewire\Beam\Localization\CodedValidationException::for('invitation', $error);
     }
-
 }

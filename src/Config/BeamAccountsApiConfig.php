@@ -23,6 +23,5 @@ class BeamAccountsApiConfig extends Data
         public mixed $provider,
         #[Title('Scope enforcement'), Description('When enabled, each API token is limited to the intersection of its granted abilities and the effective permissions of the current user.'), ConfigKey]
         public bool $scope_enforcement,
-    ) {
-    }
+    ) {}
 }

@@ -18,6 +18,5 @@ class BeamAccountsRoutesConfig extends Data
         public string $prefix,
         #[Title('Middleware'), Description('Middleware applied to the account settings routes.'), ConfigKey, ArrayItems('string')]
         public array $middleware,
-    ) {
-    }
+    ) {}
 }

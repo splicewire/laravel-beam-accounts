@@ -15,6 +15,5 @@ class BeamAccountsInvitationsConfig extends Data
     public function __construct(
         #[Title('Connection'), Description('Database connection used for invitation records; null uses the application default.'), ConfigKey]
         public mixed $connection,
-    ) {
-    }
+    ) {}
 }

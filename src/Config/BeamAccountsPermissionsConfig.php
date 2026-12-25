@@ -15,6 +15,5 @@ class BeamAccountsPermissionsConfig extends Data
     public function __construct(
         #[Title('Key type'), Description('Permission key type used by the account authorization schema.'), ConfigKey(env: 'ACCOUNT_PERMISSION_KEY_TYPE')]
         public ?string $key_type,
-    ) {
-    }
+    ) {}
 }

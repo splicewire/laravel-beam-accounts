@@ -4,14 +4,13 @@ namespace Splicewire\Beam\Accounts\Config;
 
 use Schemastud\DataSchemas\Attributes\Description;
 use Schemastud\DataSchemas\Attributes\Title;
+use Spatie\LaravelData\Optional;
 use Splicewire\Beam\Config\Attributes\ConfigKey;
 use Splicewire\Beam\Config\Attributes\ConfigRoot;
 use Splicewire\Beam\Config\ConfigSection;
-use Spatie\LaravelData\Optional;
 
 /**
  * The `beam.accounts` Config Section (ADR-0245), generated from the package config.
- *
  */
 #[ConfigRoot(root: 'beam.accounts', title: 'Beam accounts', description: 'Authentication, account access, teams, API tokens and operator account settings.')]
 class BeamAccountsSection extends ConfigSection
@@ -73,6 +72,5 @@ class BeamAccountsSection extends ConfigSection
         public BeamAccountsUsersConfig $users,
         #[Title('Operator shell'), Description('The operator home page at /operator: counts of users, teams and pending invitations, with links to the operator pages this host offers. Turn it off to leave /operator to the host.'), ConfigKey]
         public BeamAccountsOperatorShellConfig $operator_shell,
-    ) {
-    }
+    ) {}
 }

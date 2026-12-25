@@ -17,6 +17,5 @@ class BeamAccountsImpersonationConfig extends Data
         public mixed $table,
         #[Title('Ability'), Description('The ability gating the ACTOR on impersonate: may this principal impersonate anyone? The SUBJECT-side rule (not yourself, never another staff account) is UserPolicy and is not configurable. audiostud gates on its own bypass-marquee; the estate default is the operator entitlement.'), ConfigKey]
         public string $ability,
-    ) {
-    }
+    ) {}
 }

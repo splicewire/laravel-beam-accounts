@@ -224,8 +224,7 @@ final class Agreements14InvitationRecorder implements AccountAssentRecorder
         Illuminate\Database\Eloquent\Model $subject,
         ?Illuminate\Database\Eloquent\Model $organisation,
         string $behavior,
-    ): void
-    {
+    ): void {
         $this->calls[] = [$members, $party, $subject, $organisation, $behavior];
 
         if ($this->fail) {

@@ -15,6 +15,5 @@ class BeamAccountsUsersConfig extends Data
     public function __construct(
         #[Title('Scope'), Description('A PHP callable (Builder, ?Authenticatable): Builder that limits both the user list and per-record reads.'), ConfigKey]
         public mixed $scope,
-    ) {
-    }
+    ) {}
 }

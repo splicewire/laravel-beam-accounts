@@ -20,6 +20,5 @@ class BeamAccountsRolesAbilitiesConfig extends Data
         public array $admin,
         #[Title('Member'), Description('Permission-cascade abilities granted to the member role.'), ConfigKey, ArrayItems('string')]
         public array $member,
-    ) {
-    }
+    ) {}
 }

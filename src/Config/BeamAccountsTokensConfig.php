@@ -28,6 +28,5 @@ class BeamAccountsTokensConfig extends Data
         public array $kinds,
         #[Title('Decision name sources'), Description('Classes whose permission names are added to the widest set of abilities a token may be limited to, beside the user\'s own permissions.'), ConfigKey, ArrayItems('string')]
         public array $decision_name_sources,
-    ) {
-    }
+    ) {}
 }
